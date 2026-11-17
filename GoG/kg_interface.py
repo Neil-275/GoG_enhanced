@@ -209,13 +209,11 @@ class KGInterface:
         self.incomplete_graph_nx = nx.MultiDiGraph()
         
         # Build complete graph
-        for _, row in self.complete_kg.iterrows():
-            head, relation, tail = row['head'], row['relation'], row['tail']
+        for head, relation, tail in zip(self.complete_kg['head'], self.complete_kg['relation'], self.complete_kg['tail']):
             self.complete_graph_nx.add_edge(head, tail, relation=relation)
         
         # Build incomplete graph
-        for _, row in self.incomplete_kg.iterrows():
-            head, relation, tail = row['head'], row['relation'], row['tail']
+        for head, relation, tail in zip(self.incomplete_kg['head'], self.incomplete_kg['relation'], self.incomplete_kg['tail']):
             self.incomplete_graph_nx.add_edge(head, tail, relation=relation)
         
         logger.debug(f"Built NetworkX graphs for {self.dataset_name}")
