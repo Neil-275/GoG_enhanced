@@ -16,6 +16,7 @@ import json
 import argparse
 # from environment import FreeBaseEnv
 from GoG.GoG_env_tools import KGEnv
+from GoG import cost
 import pandas as pd
 # from FlagEmbedding import FlagReranker
 # from sentence_transformers import SentenceTransformer
@@ -71,6 +72,7 @@ def write_results(data, env: KGEnv, prediction, args, error: str = None):
                 "include_score": getattr(args, "include_score", False),
                 "representative_only": getattr(args, "representative_only", False),
                 "local_ppr": getattr(args, "local_ppr", None),
+                "cost": cost.snapshot(),
             }
             if env.llm_output:
                 res["llm_output"] = env.llm_output
@@ -173,6 +175,7 @@ def find_answer(process_idx, idxes_to_process, args, datas, env: KGEnv):
                 i = len(env.records) + 1
 
                 n_calls += 1
+                cost.add("llm_agent_step")
                 thought_action = run_llm(
                     prompt + f"Thought {i}: ",
                     args.temperature,
@@ -263,7 +266,8 @@ def find_answer(process_idx, idxes_to_process, args, datas, env: KGEnv):
                 env.records.append({"i": i, "thought": thought, "action": action})
 
                 if is_collect:
-                    collected, collect_obs = env.collect_action(action)
+                    with cost.action("collect"):
+                        collected, collect_obs = env.collect_action(action)
                     prediction_pool.extend(collected)
                     logger.info(f"Collected the answers: {collected}")
                     # A Finish on the same action keeps its own observation.

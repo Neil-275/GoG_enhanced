@@ -6,6 +6,7 @@ import tiktoken
 import httpx
 encoding = tiktoken.encoding_for_model("gpt-3.5-turbo")
 import dotenv
+from GoG import cost
 dotenv.load_dotenv()
 
 def run_llm(
@@ -33,11 +34,17 @@ def run_llm(
     if stop and type(stop) is str:
         stop = [stop]
 
+    with cost.timer("llm"):
+        return _run_llm_loop(client, prompt, messages, temperature, max_tokens, engine, stop, stream, n)
+
+
+def _run_llm_loop(client, prompt, messages, temperature, max_tokens, engine, stop, stream, n):
     f = 0
     while f == 0:
         try:
             if len(encoding.encode(prompt)) >= 7012:
                 raise RuntimeError("maximum context length of prompt")
+            cost.add("llm_attempts")
             response = client.chat.completions.create(
                 model=engine,
                 messages=messages,
@@ -48,6 +55,8 @@ def run_llm(
                 n=n,
             )
             results = [response.choices[i].message.content for i in range(n)]
+            cost.add("llm_success")
+            cost.record_llm_usage(getattr(response, "usage", None))
 
             if stop:
                 stop = stop[0]

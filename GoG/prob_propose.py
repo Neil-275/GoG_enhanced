@@ -29,6 +29,7 @@ from pathlib import Path
 import numpy as np
 from scipy.special import softmax
 
+from GoG import cost
 from GoG.GoG_env_utils import entity_sort_key
 from relation_inference.baseline import pipeline as P
 from relation_inference.relation_inference_interface import RelationInferenceInterface
@@ -150,7 +151,8 @@ class ProbabilisticPropose:
     def propose_question(self, q: P.Question) -> ProposeResult:
         self.theta = 0.1
         self.mass = 0.95
-        slots, p_slot = self.slot_probs(q)
+        with cost.timer("propose_slot_scoring"):
+            slots, p_slot = self.slot_probs(q)
         chosen = []
         for s, p in zip(slots, p_slot):
             chosen.append(self._slot_proposal(q, int(s), float(p)))

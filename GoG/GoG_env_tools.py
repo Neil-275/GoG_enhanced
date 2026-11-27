@@ -6,6 +6,7 @@ import re
 # import spacy
 import traceback
 import asyncio
+from GoG import cost
 from GoG.prob_propose import ProbabilisticPropose
 from loguru import logger
 from GoG.kg_interface import KGInterface
@@ -164,6 +165,7 @@ class KGEnv:
         # only used in answer without kg
         self.llm_output = None
         self.generate_call_count = 0
+        cost.reset()
         # q_entity = literal_eval(case["q_entity"])[0]
         # hard_answer = literal_eval(case["hard_answer"])[0]
         # crucial_edges = get_edges(drop_edges, q_entity, hard_answer)
@@ -251,7 +253,8 @@ class KGEnv:
             # new result files structurally incomparable with existing ones.
             # It now counts Propose calls.
             self.generate_call_count += 1
-            return self.propose_action(parameter)
+            with cost.action("propose"):
+                return self.propose_action(parameter)
         elif action == "collect":
             if collect_enabled:
                 return f"Collected {parameter}"

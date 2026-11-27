@@ -5,6 +5,7 @@ from one_shot_subgraph.model import GNN_auto
 from one_shot_subgraph.PPR_sampler import pprSampler
 import os
 from gnn_config import one_shot_subgraph_config
+from GoG import cost
 import types
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
@@ -171,6 +172,10 @@ class OneShotInterface:
         known=True,
         return_scores = False
     ):
+        with cost.timer("gnn", sync=True):
+            return self._predict_topk(head, relation, direction, k, known, return_scores)
+
+    def _predict_topk(self, head, relation, direction, k, known, return_scores):
         """Predict top-k tails for a single (head, relation) query.
 
         head/relation can be int ids or names (matching the provided entity/relation lists).
@@ -199,8 +204,10 @@ class OneShotInterface:
         q_sub = torch.tensor([hid], dtype=torch.long)
         q_rel = torch.tensor([rid], dtype=torch.long)
 
-        subgraph = self.sampler.getOneSubgraph(int(hid))
-        subgraph_data = self.sampler.getBatchSubgraph([subgraph])
+        with cost.timer("gnn_sampler", sync=True):
+            subgraph = self.sampler.getOneSubgraph(int(hid))
+            subgraph_data = self.sampler.getBatchSubgraph([subgraph])
+        cost.record_subgraph(len(subgraph_data[1]), subgraph_data[4].shape[0])
 
         # scoring_mode = getattr(self.args, 'scoring_mode', 'global')
         # if scoring_mode != 'local':
@@ -217,7 +224,8 @@ class OneShotInterface:
         #     return tail_ids
 
         # Local scoring: use candidate-only scores from inference.
-        out = self.model.inference(q_sub, q_rel, subgraph_data)
+        with cost.timer("gnn_forward", sync=True):
+            out = self.model.inference(q_sub, q_rel, subgraph_data)
         # print("Shape: ", out.shape, "n_ent: ", self.args.n_ent)
         if isinstance(out, dict):
             node_scores = out['node_scores']

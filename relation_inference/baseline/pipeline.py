@@ -20,6 +20,7 @@ import pandas as pd
 import torch
 from sentence_transformers import util
 
+from GoG import cost
 from GoG.kg_interface import KGInterface, embed_model
 from GoG.utils import shorten_relation
 from relation_inference.relation_inference_interface import RelationInferenceInterface
@@ -146,9 +147,12 @@ def make_question(kg: KGInterface, ri: RelationInferenceInterface, space: SlotSp
         for rel, group in inc[inc[here] == e].groupby("relation"):
             s = space.slot(rel, direction)
             present[s], observed[s] = True, sorted(set(group[far]))
+    with cost.timer("propose_biencoder", sync=True):
+        cos = question_text_scores(kg, [text])[0]
+    with cost.timer("propose_prior", sync=True):
+        log_prior = prior_log_probs(ri, [e])[0]
     return Question(id=qid, question=text, e=e, answers=set(), hard=set(), oracle=[],
-                    cos=question_text_scores(kg, [text])[0], log_prior=prior_log_probs(ri, [e])[0],
-                    present=present, observed=observed)
+                    cos=cos, log_prior=log_prior, present=present, observed=observed)
 
 
 # ----------------------------------------------------------------------------------------------------------
