@@ -64,8 +64,9 @@ requirement before `Collect`, or batched multi-entity Propose.
 
 - `family` gold answer sets are incomplete. Before calling a miss an agent error, check the collected entities against
   `knowledge_graph_complete.tsv`. Fan-out precision on `family` is understated for the same reason.
-- `prompts_v4` Evidence Policy can make the agent discard correct top GNN predictions (open as of 2026-09-14), so a
-  "GNN adds little" result may come from prompt wording. Ask the user about its status before concluding.
+- In labelled mode (no `--representative_only`), the `prompts_v4/examples` Evidence Policy can make the agent discard
+  correct top GNN predictions (open as of 2026-09-14), so a "GNN adds little" result there may come from prompt
+  wording. The main config is unaffected.
 - Propose evaluation gold is the single dropped `q_entity -> hard_answer` edge, always outgoing, per the benchmark.
   `run_baseline.py`'s oracle differs: it unions dropped edges in both directions.
 - `evaluation.py` is the canonical evaluator (Hits@Any, Hits@Hard, Precision, Recall, F1, `HHR = Hits@Hard / Hits@Any`).
@@ -73,16 +74,20 @@ requirement before `Collect`, or batched multi-entity Propose.
 ### Status (2026-11-08)
 
 - **Toggles.** The `return` lines commented `Uncomment this line for testing ...` in `KGEnv.prob_propose_action` and
-  `KGEnv.propose_action` turn Propose into a test harness that returns a tuple. Both are live now, so `obs.replace` in
-  `find_answer` raises, and each question is written with `prediction: None` plus an `error`, without stopping the run.
-  Comment them out for agent runs and check the `error` field of results.
+  `KGEnv.propose_action` turn Propose into a test harness that returns a tuple. As of 2026-11-26 the `prob` one is
+  commented out and the `llm` one (`propose_action`) is live, so `--propose_mode llm` runs write every question with
+  `prediction: None` plus an `error`, without stopping the run. Comment it out before an `llm` agent run and check the
+  `error` field of results.
+- **Prompt by flag.** `--representative_only` (the main config) selects `prompts_v4/examples_representative`, which
+  pools observed and predicted candidates into one unlabelled representative; the "corroborate predicted" Evidence
+  Policy exists only in the labelled-mode `examples` files.
 - **Calibration guard.** On since 2026-11-08: `load_calibration` in `GoG/prob_propose.py` checks `cfg`, `prior_path`,
   `predict_pool` and the GNN sampler signature. Files are `calibration_results_{dataset}_{variant}_{sampler}.pkl`
   (`variant` = `finetune`/`pretrain`/`noprior`, from `--prior_variant`; `sampler` = `localpush`/`matrix`, from
   `local_ppr`). Refit with `relation_inference/baseline/calibration.py`. The `_matrix` files are the old notebook
   fits with the sampler key backfilled (`sampler_backfilled: True`).
-- **Prior models.** `relation_inference` input data was re-split by profile on 2026-10-25; confirm the `family` and
-  `fb15k_237` weights were retrained after that before comparing results.
+- **Prior models.** `relation_inference` input data was re-split by profile on 2026-10-25; all six
+  `relation_inference/model/*_{pretrain,finetune}.pt` files are dated 2026-10-27, so they were retrained after it.
 - **wikidata5m.** `KGEnv` needs `calibration_results_wikidata5m_*_localpush.pkl`, which only the vast.ai run fits
   (`notebooks/run_eval_bundle.py`, steps in `vast/README.md`; plan in `docs/eval_plan_wikidata5m.md`). Local RAM
   (16 GB) cannot load the graph. `server_wd5m/` holds the copies used on the server.

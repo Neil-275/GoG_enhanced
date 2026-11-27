@@ -1,0 +1,299 @@
+# Quyết định cho dàn ý paper
+
+Sổ ghi các quyết định đã chốt khi lên dàn ý cho work mới (Propose/Collect/Finish). Paper cũ là bản thảo GoG-SP
+(`thesis/ref/GoG_SP.pdf`). Mỗi mục ghi ngày chốt. Chữ "luận văn" trong các mục bên dưới nghĩa là bài paper này.
+
+## Hình thức (chốt 2026-11-18)
+
+Đây là một **paper tạp chí**, dự định nộp **IEEE Transactions on Knowledge and Data Engineering (TKDE)**. Viết bằng
+tiếng Anh, theo template IEEE journal. Không phải luận văn tốt nghiệp.
+
+## Điểm yếu của GoG-SP mà luận văn phải trả lời (chốt 2026-11-18)
+
+Thầy hướng dẫn chỉ ra ba điểm yếu chí mạng, và work mới phải khắc phục chính các điểm này:
+
+| Mã | Điểm yếu trong GoG-SP | Bằng chứng trong paper |
+|---|---|---|
+| W1 | Generate (GNN) hầu như không được gọi, nên đóng góp chính gần như không thể hiện ở cấp pipeline | Kích hoạt khoảng 12% câu ở FB15K-237 (§5.3, §6.1); bỏ Generate chỉ làm Hits@Hard giảm 0.02 đến 0.04 (Bảng 4) |
+| W3 | LLM chọn sai relation và hướng truy vấn | Độ chính xác 0.56 trên Family, 0.81 trên FB15K-237 (Bảng 5) |
+| W5 | Không mở rộng được lên đồ thị lớn; chưa đánh giá Wikidata5m | §4.1, §6.2 |
+
+W2 (điểm mù với câu nhiều đáp án) và W4 (top-K che mất các entity anh em) là điểm phụ. Work mới vẫn xử lý được, nhưng
+luận văn không đặt chúng làm trục chính.
+
+## Cách kể quan hệ giữa paper cũ và work mới (chốt 2026-11-18)
+
+Các điểm yếu trên là những đánh đổi đã biết trước của thiết kế GoG-SP: chúng được lường trước và chấp nhận khi viết
+paper. Thầy yêu cầu khắc phục đúng các điểm này, và để làm được, gần như toàn bộ hệ thống phải xây lại. Vì vậy luận
+văn trình bày work mới là một **thiết kế lại**, không phải một bản vá tăng dần trên GoG-SP.
+
+## Multi-hop (W6) (chốt 2026-11-18)
+
+Bù cạnh thiếu ở hop sâu hơn vẫn chưa được kiểm chứng. Lý do là giới hạn của benchmark chứ không phải của hệ thống:
+BRINK chỉ xóa cạnh ở hop đầu tính từ `e_topic`, và hiện chưa có benchmark nào khác có cạnh bị xóa ở hop sâu hơn. Luận
+văn ghi W6 là hạn chế còn tồn tại, kèm lý do này.
+
+## Propose và Predict luôn chạy (chốt 2026-11-18)
+
+- **Định nghĩa Propose:** chọn các slot `(r, d)` vừa được câu hỏi cần đến (bi-encoder), vừa có khả năng bị thiếu ở
+  entity đang xét (relation prior). Không viết rằng Propose "phát hiện" chỗ thiếu.
+- **Phản biện rủi ro "khớp với BRINK":** dùng ablation prior ba tầng (finetune / pretrain tự giám sát / noprior)
+  trong eval bundle `results/eval_bundle/NOTE_20261109_022826.md`. Tỷ lệ hard answer nằm trong các entity dự đoán:
+  family 0.63/0.61/0.58, fb15k_237 0.57/0.52/0.50, wikidata5m 0.73/0.71/0.66. Ở cấp agent, finetune so với pretrain
+  trên fb15k chỉ chênh +1.3 điểm. Propose được gọi tại bất kỳ entity nào agent chọn.
+- **Lập luận cho Predict luôn chạy:** trục chính gồm (1) chỗ thiếu không quan sát được dưới giả định thế giới mở, nên
+  trigger nào cũng chỉ là ước lượng thay thế, và trigger của GoG-SP đã thất bại (kích hoạt 12%, Hits@Hard có điều kiện
+  52.3% so với 19.6%); (2) chuyển cửa lọc từ đầu vào (có gọi hay không) sang đầu ra (ngưỡng θ trên `P(e)` đã
+  calibrate; kết quả dự đoán đi vào cùng không gian bằng chứng với cạnh observed, không nhãn, theo Q21). Luận điểm hỗ trợ: existence filtering, chi phí GNN thấp. Mô tả cửa lọc theo
+  chế độ `prob`; spec §7 ("không lọc theo độ tin cậy") chỉ đúng với chế độ `llm`.
+- **Thí nghiệm bổ sung cần làm:**
+  1. Ablation tắt Predict (chỉ dùng cạnh observed) trên cả ba dataset. Đây là bằng chứng trực tiếp cho W1. `--ablate`
+     hiện không có tác dụng, phải cài lại.
+  2. Độ chính xác top-1 của `P(r,d)`, để so cùng điều kiện với con số 0.56 của GoG-SP (W3). "Chọn đúng slot" hiện được
+     đo khi chọn 1.3–2.9 slot.
+  3. Latency của mỗi lần Propose.
+
+## Quan hệ với GoG-SP trong văn bản luận văn (chốt 2026-11-18)
+
+GoG-SP chỉ là bản thảo gửi thầy, chưa công bố, nên không có ràng buộc trích dẫn hay tự trùng lặp. Luận văn trình bày
+work mới như một **work độc lập** và không nhắc tới GoG-SP như một công trình riêng. Các ý tưởng của GoG-SP xuất hiện
+dưới dạng phương án thiết kế đã cân nhắc và bị loại, được chứng minh bằng ablation bên trong hệ thống mới:
+
+- W1: bảng ba dòng: tắt Predict, Predict theo trigger, Predict luôn chạy. Biến thể theo trigger (chốt 2026-11-18)
+  là một cờ trong `KGEnv`: chỉ Predict khi slot không có cạnh observed nào, mô phỏng breakpoint "relation hoàn toàn
+  vắng mặt" của GoG-SP. Cần cài.
+- W3: so `--propose_mode llm` với `prob` trong cùng điều kiện.
+- W5: kết quả trên wikidata5m.
+
+### Biến thể No-Predict (chốt 2026-11-26)
+
+Dòng đầu của bảng W1 là **No-Predict**: agent chỉ dựa trên cạnh observed. Không gọi `predict_topk` ở Propose (mỗi
+slot chỉ còn cạnh observed, `ranked`/`kept` rỗng) và không bật `--collect_predict` (Collect chỉ replay trên `G_inc`).
+Phần còn lại giữ như cấu hình chính. Chạy trên cả ba dataset. Cần cài thành một cờ.
+
+**Bộ chọn slot (chốt 2026-11-27): No-Predict giữ prior `finetune`**, tức giữ nguyên `P(r,d)` của cấu hình chính.
+Lý do gốc là nguyên tắc ablation đổi một biến; kiểm tra dưới đây chỉ xác nhận rằng giữ prior không làm baseline yếu đi
+một cách không công bằng (trên fb15k còn mạnh hơn `noprior`; trên family `noprior` nhỉnh khoảng 3 điểm recall, không
+phải do slot rỗng). Câu chữ trong paper: "No-Predict giữ nguyên bộ chọn slot; bỏ prior không làm baseline mạnh hơn",
+kèm tỷ lệ slot rỗng và độ phủ observed. Không làm breakdown Hits@Hard theo nhóm hard reachable/không reachable qua
+observed (chốt 2026-11-27).
+
+Kiểm tra 2026-11-26 (Propose đầu tiên tại `q_entity`, không LLM, không GNN; slot chọn khớp 100% với run `20261126`
+khi dùng `q_sub` của run). Giả thuyết "prior đẩy vào slot rỗng" bị bác:
+
+| | family ft | family noprior | fb15k ft | fb15k noprior |
+|---|---|---|---|---|
+| Tỷ lệ slot được chọn mà rỗng | 0.221 | 0.243 | 0.231 | 0.369 |
+| Câu có gold trong far-end observed | 0.677 | 0.702 | 0.781 | 0.750 |
+| Recall gold TB | 0.387 | 0.419 | 0.695 | 0.653 |
+
+Prior gần như không tự đưa slot rỗng vào C (family 0/118, fb15k 18/303 slot rỗng chỉ đến từ prior). Ngược lại, nó
+phạt các hướng/kiểu vô lý mà bi-encoder đưa vào (bi-encoder không phân biệt hướng). Ở family, `noprior` nhỉnh hơn
+khoảng 3 điểm recall, nhưng không phải vì slot rỗng.
+
+**Slot của cạnh gold thường vẫn còn cạnh khác tại `q_entity`** (đo 2026-11-27 trên complete − incomplete): 165/198
+(0.83, trung vị còn 2 cạnh) ở family, 391/540 (0.72, trung vị còn 10 cạnh) ở fb15k. Chỗ khuyết của BRINK là *thiếu
+một phần* trong slot, không phải slot vắng mặt. Vì vậy prior (học để đoán slot của cạnh bị xóa) chủ yếu trỏ vào slot
+đang có mặt, và đây là bằng chứng định lượng cho luận điểm trigger thất bại: trigger "relation vắng mặt hoàn toàn"
+chỉ có thể bắt được gold ở tối đa 17% (family) / 28% (fb15k) số câu, và biến thể "Predict theo trigger" có cùng trần
+này.
+
+**Vai trò của γ (điểm thưởng slot present) khi đã có prior** (đo 2026-11-27, prior finetune, λ = 1, γ ∈ {0,1,2,4},
+`T_propose` fit lại trên val; γ = 2 tái hiện đúng calibration đang dùng):
+- Chọn slot hard: γ thừa, ở nhóm absent còn có hại. `rd@1` absent family 0.667/0.576/0.424/0.333, fb15k
+  0.799/0.765/0.738/0.691 theo γ 0/1/2/4; nhóm present gần như phẳng. Trong Propose thật (khoảng 3 slot, mass 0.95),
+  gold slot nằm trong tập chọn gần như không đổi theo γ (chênh 2–13 câu). γ lấy bớt `P(r,d)` của gold slot ở câu absent
+  (fb15k 0.706 → 0.589 khi γ 0 → 2).
+- Đáp án dễ: γ có ích trên fb15k (non-hard hit 0.931 → 0.967, 14 câu chỉ γ = 2 phủ được, 0 câu ngược lại), gần như
+  không đổi trên family.
+- Ý nghĩa khi viết: semantic chọn relation (không phân biệt hướng); prior chọn hướng và slot có khả năng bị xóa cạnh,
+  là thành phần duy nhất đúng ở nhóm absent; γ phục vụ bằng chứng observed (đáp án dễ), không phục vụ tìm chỗ khuyết.
+  Giữ γ = 2 trong cấu hình chính.
+- Lệch gold: `calibration.gold_slot` chỉ lấy cạnh drop `q → hard` (outgoing, duy nhất), nên bỏ qua khoảng 18% câu
+  family có cạnh drop theo chiều `hard → q`. Ảnh hưởng `T_propose` của mọi file calibration hiện có.
+
+**Hard answer thường vẫn là láng giềng 1-hop của `q_entity` trong `G_inc`** qua một cạnh khác cạnh bị xóa: 70/198
+(family, thường là quan hệ nghịch như `son_of` khi `father_of` bị xóa) và 434/540 (fb15k, quan hệ song song như
+`places_lived` khi `place_of_birth` bị xóa). Đã kiểm lại trực tiếp trên `knowledge_graph_incomplete.tsv`. Hệ quả:
+No-Predict không có Hits@Hard bằng 0 theo thiết kế, và paper không được viết rằng hard answer "chỉ đến được qua cạnh
+bị xóa"; đúng là "cạnh gold bị xóa", còn entity có thể đến được qua quan hệ khác.
+
+## Baseline (chốt 2026-11-18)
+
+Số của StructGPT, ToG, PoG, GR-Agent và GoG trong bản thảo là kết quả thật do tác giả tự đo trên family và fb15k_237.
+Luận văn dùng lại chúng làm kết quả tự đo, không trích dẫn bản thảo.
+
+## Cấu hình chính (chốt 2026-11-18)
+
+`--collect_predict --representative_only --local_ppr --propose_mode prob`, gpt-4o-mini, dùng chung cho cả ba dataset.
+Wikidata5m bật `local_ppr` mặc định trong `gnn_config.py`.
+
+| Dataset | Run chính | Hits@Any | Hits@Hard | F1 |
+|---|---|---|---|---|
+| family | `results/gpt-4o-mini/family/1_5_3_0.0_test_predictions_20261126_104036.jsonl` (chạy lại 2026-11-26; bản cũ `20261107_220309`: 0.879 / 0.667 / 0.565) | 0.864 | 0.687 | 0.558 |
+| fb15k_237 | `results/gpt-4o-mini/fb15k_237/1_5_3_0.0_test_predictions_20261126_110356.jsonl` (chạy lại 2026-11-26; bản cũ `20261107_232348`: 0.939 / 0.694 / 0.718) | 0.928 | 0.704 | 0.734 |
+| wikidata5m (`test_subset_500`) | `results/gpt-4o-mini/wikidata5m/1_5_3_0.0_test_subset_500_predictions_20261117_094402.jsonl` | 0.82 | 0.736 | 0.726 |
+
+Ablation đã có: tắt `--collect_predict` (run 20261109) trên family (Hits@Hard 0.268, F1 0.478) và fb15k_237
+(Hits@Hard 0.515, Hits@Any 0.906, F1 0.715). Wikidata5m chưa có.
+
+### Chạy lại run chính với calibration mới (chốt 2026-11-26)
+
+Run chính của family (`20261107_220309`) và fb15k_237 (`20261107_232348`) chạy trước commit `1a23fae` (2026-11-08),
+tức trước khi có calibration guard và các file `calibration_results_*_localpush.pkl` (fit 2026-11-09 10:50). Log không
+ghi file calibration đã dùng, nhưng nhiều khả năng đó là bản fit cũ theo sampler `matrix`. Các run ablation
+`20261109_*` đã dùng `_localpush`, nên cặp so sánh 1107/1109 lệch nhau ở cả calibration. Vì vậy phải chạy lại cấu hình
+chính trên family và fb15k_237 bằng code hiện tại (có trường `cost`). Run mới thay hai dòng tương ứng trong bảng trên
+và làm mốc cho mọi ablation, McNemar. Wikidata5m (`20261117`) chạy sau khi có guard nên giữ nguyên.
+
+## `--collect_predict` là thành phần cốt lõi (chốt 2026-11-18)
+
+Đây là nguyên tắc Predict luôn chạy áp dụng cho Collect: Predict có mặt ở Propose (tìm bằng chứng) và ở Collect (gom
+đáp án), với cửa lọc ở đầu ra là ngưỡng θ trên độ tin cậy đường đi. Chương Phương pháp trình bày nó như một phần của
+Collect. Chương Thực nghiệm có mục tách đóng góp: agent chọn slot và entity để Collect, còn GNN trong Collect phục hồi
+hard answer (dùng cặp ablation 1107/1109). Cần chạy thêm ablation tắt `--collect_predict` trên wikidata5m.
+
+## Đóng góp chính: agent pipeline (chốt 2026-11-18)
+
+Đóng góp chính là **agent pipeline xử lý incomplete KG**. Lý do: gọi Propose–Predict riêng lẻ (không agent) chỉ hoạt
+động được vì BRINK luôn khuyết ở hop 1 tính từ `q_entity`, một giả định đã biết trước. Mục tiêu của agent là xử lý chỗ
+khuyết ở bất kỳ vị trí nào trên đường suy luận.
+
+**Cách trình bày (chốt 2026-11-18):** luận văn chỉ trình bày agent pipeline. Câu chữ: agent *được thiết kế để không
+giả định vị trí chỗ khuyết*; không viết là đã chứng minh xử lý được chỗ khuyết ở bất kỳ đâu. Phần khuyết nhiều hop
+ghi là chưa kiểm chứng (W6). Propose–Predict chạy riêng chỉ xuất hiện trong mục "Đánh giá riêng module Propose–Predict"
+(giống Bảng 6 của GoG-SP): `rd@1`, tỷ lệ hard answer nằm trong các entity dự đoán, ablation prior. Mục này kèm câu:
+module được đánh giá tại `q_entity` vì BRINK đặt chỗ khuyết ở hop 1; đây là điều kiện đo, không phải cách hệ thống vận
+hành. Không có bảng QA so pipeline với agent trong thân bài. Số QA đầy đủ của pipeline (Hits@Any, Hits@Hard, F1 trên
+cả ba dataset, kèm `rd@1`) đưa vào **phụ lục / supplementary material**, kèm đoạn giải thích: pipeline chỉ chạy được nhờ
+biết trước chỗ khuyết ở hop 1 của `q_entity`, nên nó là cận trên mang tính chẩn đoán của module, không phải hệ thống so
+sánh (chốt 2026-11-18, thay cho "slide dự phòng" vì đây là paper tạp chí).
+
+Pipeline không agent (`eval_prob_propose`) chỉ là một phân tích thành phần. Trên family test (bản cũ trong
+`results/prob_propose/family/test_report.json`), nó đạt Hits@Hard 0.707 so với 0.667 của agent, còn F1 là 0.479 so
+với 0.565. Thí nghiệm này sẽ chạy lại cho cả ba dataset để chắc chắn số đúng. Bản cũ cũng cho `rd@1` = 0.763 trên
+family, là số so cùng điều kiện với 0.56 (LLM chọn slot trong GoG-SP); cần kiểm tra lại trong lần chạy mới.
+
+Wikidata5m (chốt 2026-11-18): chạy GoG và GR-Agent trên `test_subset_500` (tác giả đang chạy). Ô của StructGPT, ToG,
+PoG ở cột này ghi "—". So sánh ghép cặp (McNemar) theo §3.2 của `docs/wikidata5m_test_subsets.md`.
+
+## LLM backbone (chốt tạm 2026-11-18)
+
+Bảng chính dùng gpt-4o-mini. Thêm một mục robustness với một LLM thứ hai, chỉ cho hệ thống mới, trên family test, và
+trên fb15k_237 test nếu ngân sách cho phép. Lập luận đi kèm: Propose `prob` không dùng LLM, nên LLM chỉ chọn
+`e_current`, viết `q_sub`, và quyết định Collect hay Finish. Chưa chọn LLM thứ hai. Quyết định này còn có thể đổi.
+
+## Thống kê (chốt 2026-11-18)
+
+Không chạy lặp để đo độ dao động giữa các lần chạy (các paper cùng dòng như ToG, PoG, GoG báo cáo một lần chạy; nếu
+reviewer hỏi thì chạy bổ sung khi revision). Giữ:
+- CI95 cho wikidata5m: đây là sai số do lấy tập con (500 trên 3464 câu), theo `docs/wikidata5m_test_subsets.md`.
+- McNemar ghép cặp cho Hits@Any và Hits@Hard: hệ thống mới so với GoG và GR-Agent ở bảng chính, và so với cấu hình chính
+  ở các ablation. StructGPT, ToG, PoG chỉ báo cáo số tổng.
+
+## Hiệu năng và chi phí (chốt 2026-11-18)
+
+Paper có một mục efficiency:
+- Theo từng câu: số lượt gọi LLM, token vào/ra, số lượt gọi GNN, thời gian chạy; so với GoG và GR-Agent. Nếu log của
+  chúng không có token thì chạy lại trên cùng 100 câu, hoặc chỉ so số lượt gọi LLM đếm từ trajectory.
+- Tách theo module: latency của một lần Propose (bi-encoder, prior, GNN, sampler).
+- Khả năng mở rộng: RAM và thời gian load đồ thị, kích thước subgraph trung vị, latency GNN trên ba dataset.
+
+Cần làm: thêm phần đo (token từ response API, thời gian từng bước) vào `GoG.py` và `KGEnv`, ghi vào record; chạy khoảng
+100 câu mỗi dataset chỉ để đo chi phí. Hiện record chưa lưu các số này.
+
+## Khung bài (chốt 2026-11-22)
+
+Bám theo khung đồng hồ cát thầy đưa trong `docs/paper_structure.md`: Abstract, Introduction (3 bước), Literature Review,
+Methodology, Results, Discussion (3 bước), Conclusion, Acknowledgements, References.
+
+### Dàn ý chi tiết (chốt 2026-11-25)
+
+```
+Abstract  (vấn đề → phương pháp → phát hiện chính → kết luận)
+1. Introduction
+   B1 Bối cảnh: agent KGQA; KG thực tế luôn thiếu; IKGQA; BRINK ẩn danh entity
+   B2 Khoảng trống: (a) bù bằng LLM/văn bản ngoài không tin cậy khi ẩn danh; (b) link predictor theo trigger thất bại
+      vì chỗ khuyết không quan sát được; (c) GNN toàn đồ thị không mở rộng lên KG lớn
+   B3 Lấp khoảng trống: PCF-Agent, 4 đóng góp, tóm tắt kết quả, cấu trúc bài
+2. Literature Review
+   2.1 Agentic KGQA  2.2 IKGQA và BRINK  2.3 GNN link prediction, one-shot subgraph, local push PPR
+   2.4 LLM kết hợp GNN; adaptive retrieval
+3. Methodology
+   3.1 Problem formulation   3.2 Tổng quan PCF-Agent [C1]   3.3 Propose xác suất [C2]
+   3.4 Predict: One-Shot-Subgraph (kế thừa), existence filtering, local push [C1, C4]
+   3.5 Collect với Predict [C3]   3.6 Finish và prompt
+   3.7 Thiết kế thực nghiệm: dataset (tập con wd5m), baseline, cấu hình, metric, McNemar/CI95, đo chi phí
+4. Results (chỉ số liệu)
+   4.1 So sánh chính  4.2 Ablation (Predict tắt/trigger/luôn chạy; tắt collect_predict; LLM vs prob; prior 3 tầng)
+   4.3 Đánh giá riêng module  4.4 Hiệu năng, mở rộng  4.5 LLM thứ hai  4.6 Thống kê trajectory
+5. Discussion
+   B1 Tóm tắt phát hiện, khẳng định chính
+   B2 Vì sao luôn Predict tốt hơn trigger; mức tăng từ đâu (agent hay GNN trong Collect); phản biện "khớp với BRINK";
+      so với GR-Agent/GoG; phân tích lỗi, ví dụ; ý nghĩa cho việc duy trì KG
+   B3 Hạn chế, hướng phát triển: khuyết nhiều hop chưa kiểm chứng; gold family không đầy đủ; calibration fit trên val;
+      một LLM chính; wd5m chỉ dùng tập con
+6. Conclusion · Acknowledgements · References
+Supplementary: QA của pipeline không agent; đường cong calibration; prompt
+```
+
+Nếu thầy muốn Experimental Setup thành mục riêng, tách 3.7 ra giữa Methodology và Results.
+
+## Tên hệ thống (chốt tạm 2026-11-18)
+
+Tạm gọi là **PCF-Agent** (Propose–Collect–Finish). Tên chính thức quyết định sau. Không dùng tiền tố "GoG".
+
+## Danh sách đóng góp (chốt 2026-11-18)
+
+1. Agent Propose–Collect–Finish với link prediction là bằng chứng ngang hàng cạnh observed: Predict chạy ở mọi slot
+   được chọn, không cần trigger (chỗ khuyết không quan sát được, cửa lọc chuyển sang đầu ra là ngưỡng θ đã calibrate);
+   kết quả dự đoán đi vào cùng không gian bằng chứng với cạnh observed, không phân biệt (cấu hình `--representative_only`
+   gộp chung một pool, hiển thị một đại diện không nhãn). (W1) — ý cuối sửa 2026-11-26 theo Q21 (A); chế độ gắn nhãn
+   observed/predicted là ablation tùy chọn nếu ngân sách cho phép (khi đó mới cần bỏ dòng "corroborate" trong `examples`).
+2. Propose xác suất, không dùng LLM: `P(r,d)` kết hợp mức liên quan đến câu hỏi với khả năng bị thiếu về cấu trúc
+   (relation prior), nhân với `P(e|r,d)` từ GNN; cả hai đều được calibrate. (W3)
+3. Collect với Predict: đi lại đường quan hệ trên `G_inc` cộng các cạnh dự đoán, có ngưỡng độ tin cậy của đường đi,
+   để gom entity anh em và phục hồi hard answer.
+4. Mở rộng lên Wikidata5M (20.5M cạnh) và đánh giá trên cả ba KG của BRINK. Ranh giới khi viết: GNN One-Shot-Subgraph
+   (Zhou et al., ICLR) là **kế thừa**; phần của tác giả là thay sampler PPR toàn đồ thị bằng **local push** (thuật toán
+   Andersen et al.), cache dạng compact và giới hạn số node, số cạnh mỗi truy vấn, để bộ nhớ mỗi truy vấn tỷ lệ với
+   vùng lân cận thay vì kích thước đồ thị. Bản gốc `one-shot-subgraph/PPR_sampler.py` không có local push. Kèm
+   ablation và phân tích chi phí. (W5)
+
+Không viết là "agent đầu tiên chạy trên Wikidata5M-incomplete" trừ khi đã kiểm tra tài liệu (GR-Agent có thể đã chạy).
+
+## Prompt Evidence Policy: không ảnh hưởng cấu hình chính (kiểm tra 2026-11-26)
+
+Dòng "Prefer to corroborate" chỉ có trong `GoG/prompts_v4/examples` (và `ablate_examples.txt`, `examples_no-collect`).
+Cấu hình chính dùng `--representative_only`, nên `GoG.py` chọn `examples_representative`; file này không có quy tắc
+nào về entity predicted. Trong chế độ này (`GoG_env_tools.py`, nhánh `representative_only` của Propose `prob`), entity
+observed và predicted được gộp chung một pool, rút ngẫu nhiên một đại diện, hiển thị không nhãn. Không cần sửa prompt
+hay chạy lại. Mục 6 của `docs/agent_trajectory_stats.md` quy sai nguyên nhân 19/8 câu "thấy hard answer mà bỏ qua"
+cho Evidence Policy; cần đọc trajectory để tìm nguyên nhân thật.
+
+**Hệ quả cho đóng góp 1:** đã sửa theo Q21 (A), xem mục Danh sách đóng góp.
+
+## Việc cần làm (gom ngày 2026-11-26)
+
+0. Chạy lại cấu hình chính trên family và fb15k_237 với calibration `_localpush` (xem "Chạy lại run chính với
+   calibration mới"). **Xong 2026-11-26** (runs `20261126_104036`, `20261126_110356`, có trường `cost`); chênh
+   với bản cũ nằm trong nhiễu (McNemar không có ý nghĩa).
+1. Cài biến thể "Predict theo trigger" (cờ trong `KGEnv`) và cài lại ablation "tắt Predict" (`--ablate` hiện không có
+   tác dụng).
+2. Chạy ablation với cấu hình chính: Predict tắt / theo trigger (3 dataset); tắt `--collect_predict` trên wikidata5m;
+   Propose `llm` so với `prob` (phải comment dòng `return` test trong `KGEnv.propose_action` trước khi chạy); prior ba
+   tầng ở cấp agent nếu cần. Tùy chọn: chế độ gắn nhãn observed/predicted (bỏ "corroborate" trong `examples` trước).
+3. Chạy lại `eval_prob_propose` trên cả ba dataset để có số đánh giá module, `rd@1`, và số QA cho phụ lục.
+4. Thêm phần đo token và thời gian vào `GoG.py` và `KGEnv`; chạy khoảng 100 câu mỗi dataset để có số chi phí; đo latency
+   từng module của Propose.
+5. Chọn LLM thứ hai và chạy trên family test (thêm fb15k_237 nếu ngân sách cho phép).
+6. Tính McNemar (bảng chính và ablation) và CI95 cho wikidata5m từ dự đoán sẵn có.
+7. Đọc trajectory của 19 câu (fb15k_237) và 8 câu (family) "thấy hard answer mà bỏ qua", tìm nguyên nhân thật, sửa mục 6
+   của `docs/agent_trajectory_stats.md`.
+8. Kết quả GoG và GR-Agent trên wikidata5m `test_subset_500` (tác giả đang chạy).
+
+## Còn mở
+
+- Tên chính thức của hệ thống (đang tạm là PCF-Agent).
+- LLM thứ hai cho mục robustness.
+- Hạn nộp và giới hạn số trang của TKDE (kiểm tra hướng dẫn tác giả).
