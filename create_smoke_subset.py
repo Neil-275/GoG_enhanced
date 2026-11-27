@@ -9,10 +9,15 @@ Writes, next to the source files (the parent folder selects the KG in GoG.py):
     smoke_val.tsv      a subset of val only, so test stays unseen while experimenting
     val_calibration.tsv  val minus smoke_val, for fitting calibration without touching smoke
 
-The subset is sampled systematically over val sorted by (target relation, rule, q direction,
+With --split test it writes only test subsets, one per --n: test_subset_{n}.tsv. The largest is
+sampled from test and each smaller one is sampled from it, so the subsets are nested: a run on
+the 500 subset is reused, and the 1000 subset needs only its other 500 rows.
+
+The subset is sampled systematically over the split sorted by (target relation, rule, q direction,
 q degree), so every stratum gets a proportional share. Same arguments give the same file.
 
 Usage: python create_smoke_subset.py [--n 500] [--seed 42]
+       python create_smoke_subset.py --split test --n 500 1000 [--seed 42]
 """
 import argparse
 from ast import literal_eval
@@ -85,8 +90,8 @@ def total_variation(full, subset):
     return 0.5 * share(full).subtract(share(subset), fill_value=0).abs().sum()
 
 
-def report(full, subset):
-    print(f"\n{len(subset)} of {len(full)} val questions, {subset['id'].nunique()} distinct ids")
+def report(full, subset, split="val"):
+    print(f"\n{len(subset)} of {len(full)} {split} questions, {subset['id'].nunique()} distinct ids")
     print(f"rules covered: {subset['rule_index'].nunique()}/{full['rule_index'].nunique()}")
     print(f"target relations covered: {subset['target_relation'].nunique()}/{full['target_relation'].nunique()}")
     print(f"repeated question text: {subset['question'].duplicated().sum()}")
@@ -98,18 +103,37 @@ def report(full, subset):
     print("\n", table.reindex(DEGREE_LABELS).fillna(0).round(3).to_string(), sep="")
 
 
+def write_test_subsets(sizes, seed):
+    """Nested systematic subsets of test, largest first; touches no val file."""
+    test_strata = add_strata(load_split("test"))
+    pool = test_strata
+    for n in sizes:
+        assert n <= len(pool), f"--n {n} exceeds the {len(pool)} rows it is sampled from"
+        pool = sample_systematic(pool, n, seed)
+        report(test_strata, pool, split="test")
+        path = DATA_DIR / f"test_subset_{n}.tsv"
+        pool[OUTPUT_COLUMNS].to_csv(path, sep="\t", index=False)
+        print(f"Wrote {path.name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--n", type=int, default=500)
+    parser.add_argument("--split", choices=["val", "test"], default="val")
+    parser.add_argument("--n", type=int, nargs="+", default=[500], help="several sizes only with --split test")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
+
+    if args.split == "test":
+        write_test_subsets(sorted(args.n, reverse=True), args.seed)
+        return
+    assert len(args.n) == 1, "--split val takes one --n"
 
     val = load_split("val")
     test = load_split("test")
     assert not set(val["id"]) & set(test["id"]), "val and test ids collide, GoG.py keys results on id"
 
     val_strata = add_strata(val)
-    subset = sample_systematic(val_strata, args.n, args.seed)
+    subset = sample_systematic(val_strata, args.n[0], args.seed)
     report(val_strata, subset)
 
     val[OUTPUT_COLUMNS].to_csv(DATA_DIR / "val.tsv", sep="\t", index=False)
