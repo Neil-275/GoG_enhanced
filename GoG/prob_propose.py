@@ -57,6 +57,9 @@ PRIOR_PATHS = {dataset: prior_model_path(dataset, DEFAULT_PRIOR_VARIANT) for dat
 PREDICT_POOL = 200
 MASS = 0.95    # tau: cumulative P(r, d) at which slot expansion stops
 THETA = 1   # P(e) threshold for keeping a predicted entity; the top one is always kept
+# When the GNN runs on a selected slot: 'always' on every slot; 'trigger' only on slots with no G_inc edge at
+# the entity; 'off' never (No-Predict). Slot selection never depends on it.
+PREDICT_MODES = ("always", "trigger", "off")
 
 
 def sampler_signature(gnn_args) -> dict:
@@ -130,10 +133,13 @@ class ProposeResult:
 
 class ProbabilisticPropose:
     def __init__(self, kg, gnn, dataset: str, max_slots: int, k_predict: int,
-                 mass: float = MASS, theta: float = THETA, prior_variant: str = DEFAULT_PRIOR_VARIANT):
+                 mass: float = MASS, theta: float = THETA, prior_variant: str = DEFAULT_PRIOR_VARIANT,
+                 predict_mode: str = "always"):
+        assert predict_mode in PREDICT_MODES, predict_mode
         self.kg, self.gnn = kg, gnn
         self.max_slots, self.k_predict, self.mass, self.theta = max_slots, k_predict, mass, theta
         self.prior_variant = prior_variant
+        self.predict_mode = predict_mode
         self.cfg = baseline_cfg(prior_variant)
         calib = load_calibration(dataset, prior_variant, gnn.args)
         self.T_propose, self.T_predict = float(calib["T_propose"]), float(calib["T_predict"])
@@ -143,7 +149,13 @@ class ProbabilisticPropose:
         self.ri = RelationInferenceInterface(kg, model_path=model_path)
         self.predict_cache = {}   # (e, slot) -> (entities, raw GNN scores) over the whole pool
         print(f"Initiate ProbabilisticPropose: prior {prior_variant} ({model_path}), "
-              f"calibration {calibration_path(dataset, prior_variant, gnn.args)}")
+              f"calibration {calibration_path(dataset, prior_variant, gnn.args)}, predict_mode {predict_mode}")
+
+    def predict_allowed(self, has_observed: bool) -> bool:
+        """Whether the GNN may run on a slot, given whether the entity has a G_inc edge of that slot."""
+        if self.predict_mode == "off":
+            return False
+        return self.predict_mode == "always" or not has_observed
 
     def propose(self, text: str, e: str) -> ProposeResult:
         return self.propose_question(P.make_question(self.kg, self.ri, self.space, text, str(e)))
@@ -185,8 +197,11 @@ class ProbabilisticPropose:
 
     def _slot_proposal(self, q: P.Question, s: int, p: float) -> SlotProposal:
         relation, direction = self.space.name(s)
-        entities, probs = self.predict(q.e, s)
         observed = list(q.observed.get(s, []))
+        if self.predict_allowed(bool(observed)):
+            entities, probs = self.predict(q.e, s)
+        else:
+            entities, probs = [], np.zeros(0)
         random.Random(f"{q.e}|{s}").shuffle(observed)
         return SlotProposal(slot=s, relation=relation, direction=direction, p=p,
                             predicted=list(zip(entities[:self.k_predict], probs[:self.k_predict].tolist())),

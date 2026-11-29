@@ -72,6 +72,7 @@ def write_results(data, env: KGEnv, prediction, args, error: str = None):
                 "include_score": getattr(args, "include_score", False),
                 "representative_only": getattr(args, "representative_only", False),
                 "local_ppr": getattr(args, "local_ppr", None),
+                "predict_mode": getattr(args, "predict_mode", "always"),
                 "cost": cost.snapshot(),
             }
             if env.llm_output:
@@ -404,6 +405,11 @@ if __name__ == "__main__":
                         help="Collect fan-out also follows GNN-predicted edges at every hop (top --predict_topk, "
                              "calibrated P(e|r,d)); path score = product of edge confidences, merged by max, "
                              "cut at the prob-propose theta. Off = replay over G_inc only.")
+    parser.add_argument("--predict_mode", default="always", choices=("always", "trigger", "off"),
+                        help="--propose_mode prob only. When the GNN runs on a selected (relation, direction): "
+                             "'always' on every slot; 'trigger' only where the entity has no G_inc edge of that "
+                             "slot (Propose, and each --collect_predict replay hop); 'off' never (No-Predict, "
+                             "not combinable with --collect_predict). Slot selection is the same in all three.")
     parser.add_argument("--local_ppr", "--local-ppr", dest="local_ppr",
                         action=argparse.BooleanOptionalAction, default=None,
                         help="use the local-push PPR sampler for the GNN. Unset = the dataset's value in "
@@ -443,6 +449,10 @@ if __name__ == "__main__":
         for conflict in ("include_score", "ablate_collect", "ablate"):
             if getattr(args, conflict):
                 parser.error(f"--representative_only cannot be combined with --{conflict}")
+    if args.predict_mode != "always" and args.propose_mode != "prob":
+        parser.error(f"--predict_mode {args.predict_mode} requires --propose_mode prob")
+    if args.predict_mode == "off" and args.collect_predict:
+        parser.error("--predict_mode off (No-Predict) cannot be combined with --collect_predict")
     # with open("sampled_args/sample_args_finetune_fb15k_237_2.pkl", "wb") as f: 
     #     pkl.dump(args, f)
 

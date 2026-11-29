@@ -6,9 +6,12 @@ package manifest, or test suite: work happens through Python entry points and no
 
 ## Core work of this branch
 
-**Problem.** Each benchmark (BRINK) question has a **hard answer** reachable only through an edge dropped from the
-graph the agent walks (`G_inc`). Graph traversal alone cannot reach it, so the agent needs a link predictor to recover
-it. The headline question is whether the agent finds that answer, measured by `Hits@Hard`.
+**Problem.** Each benchmark (BRINK) question has a **hard answer** whose gold edge `q_entity -> hard_answer` is
+dropped from the graph the agent walks (`G_inc`). The entity itself is often still reachable through a different
+relation (1-hop from `q_entity` in 70/198 `family` and 434/540 `fb15k_237` test questions, measured 2026-11-27), but
+not as an answer of the asked relation, so the agent needs a link predictor to recover the missing edge. The headline
+question is whether the agent finds that answer, measured by `Hits@Hard`. Do not write that the hard answer is
+"reachable only through the dropped edge".
 
 **This branch's change.** It replaces the GoG loop `Search`/`Generate`/`Collect`/`Finish` with
 **`Propose`/`Collect`/`Finish`**, making the GNN link predictor first-class evidence on every entity visit. Before,
@@ -114,7 +117,9 @@ python -m relation_inference.baseline.eval_prob_propose --dataset family        
   the command line that produced it.
 - `--test` runs the first 3 rows into a fixed filename. `--run_fail_case <path>` reruns ids from a failed-cases JSON.
 - Experiment flags live in the `GoG/GoG.py` argparse block, including `--include_score`, `--representative_only`,
-  `--collect_predict`, `--type_check`, `--direction_blind_observed`, `--collect_fanout_max_hops`, `--ablate_collect`.
+  `--collect_predict`, `--type_check`, `--direction_blind_observed`, `--collect_fanout_max_hops`, `--ablate_collect`,
+  and `--predict_mode {always,trigger,off}` (prob mode only: GNN on every selected slot, only on slots with no
+  `G_inc` edge at the node, or never; `off` rejects `--collect_predict`).
 
 ## Code map
 

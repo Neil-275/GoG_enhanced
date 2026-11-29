@@ -118,6 +118,34 @@ này.
 No-Predict không có Hits@Hard bằng 0 theo thiết kế, và paper không được viết rằng hard answer "chỉ đến được qua cạnh
 bị xóa"; đúng là "cạnh gold bị xóa", còn entity có thể đến được qua quan hệ khác.
 
+### Biến thể Predict theo trigger (chốt 2026-11-27)
+
+Dòng giữa của bảng ba dòng. Mục đích: kiểm tra luận điểm "phải gọi GNN ở mọi cặp (quan hệ, hướng) được chọn, vì chỗ
+thiếu không quan sát được". Nếu biến thể này giữ được gần hết Hits@Hard của cấu hình chính thì luận điểm sai.
+
+- **Quy tắc:** tại entity `e`, với mỗi cặp `(r, d)` Propose đã chọn, chỉ gọi GNN khi `e` không có cạnh nào của
+  `(r, d)` trong `G_inc` (cạnh nối trực tiếp với `e`). Cặp có cạnh thì chỉ trả cạnh observed. Kiểm tra theo cặp, không
+  theo quan hệ ở cả hai chiều, vì đây là phiên bản dễ dãi nhất cho trigger.
+- **Áp cho cả Collect** (`--collect_predict`): khi replay đường quan hệ, tại mỗi node của mỗi bước chỉ gọi GNN nếu node
+  đó không có cạnh `(r, d)`. Nếu không, GNN trong Collect sẽ phục hồi lại các đáp án Propose bỏ và thí nghiệm không còn
+  đo quy tắc trigger.
+- **Giữ nguyên mọi thứ khác** của cấu hình chính. Bộ chọn slot không phụ thuộc kết quả GNN (`propose_question` chọn
+  slot chỉ theo `P(r,d)` và mass), nên hai biến thể chọn cùng các cặp; `P(e)` không chuẩn hóa lại; θ giữ nguyên.
+- **Chạy trên cả ba dataset.** Báo cáo kèm số lượt gọi GNN và thời gian (trigger gọi ít hơn), McNemar với run chính.
+- **Cờ:** `--predict_mode {always, trigger, off}` trong `GoG.py`, mặc định `always`. `off` là No-Predict (không gọi GNN
+  ở Propose, không `--collect_predict`). Một cờ thay cho hai cờ boolean để tránh tổ hợp vô nghĩa; `--ablate` để nguyên.
+  Chỉ áp cho `--propose_mode prob`.
+- **Ước lượng offline** (2026-11-27, trajectory hai run chính `20261126`, không chạy lại agent): cặp được chọn mà rỗng,
+  tức lần trigger còn gọi GNN, chiếm 158/813 = 19% (family) và 413/2376 = 17% (fb15k). Trong các đáp án cứng do GNN tìm
+  ra ở run chính, trigger chỉ giữ 15/126 (family) và 121/301 (fb15k); phần còn lại nằm ở cặp vẫn còn cạnh khác. Nếu
+  agent đi y như cũ, Hits@Hard còn 0.13 / 0.37 (so với 0.687 / 0.704). Đây là mức sàn: agent có thể đổi đường và tìm lại
+  một phần.
+- **Phạm vi khi viết:** "a structural trigger that predicts only where the slot is empty", không viết "any trigger".
+  Ghi hai giới hạn: hai lần chạy rẽ nhánh sau lượt Propose đầu (một lần chạy mỗi cấu hình, nên dùng McNemar), và
+  `max_steps`, prompt, θ được chọn cho cấu hình chính. Lập luận cho các trigger khác: trigger chỉ nhìn `G_inc` không
+  phân biệt được slot đủ và slot thiếu một phần; trigger theo xác suất thiếu chính là relation prior, vốn đã nằm trong
+  bộ chọn slot.
+
 ## Baseline (chốt 2026-11-18)
 
 Số của StructGPT, ToG, PoG, GR-Agent và GoG trong bản thảo là kết quả thật do tác giả tự đo trên family và fb15k_237.
@@ -279,7 +307,8 @@ cho Evidence Policy; cần đọc trajectory để tìm nguyên nhân thật.
    calibration mới"). **Xong 2026-11-26** (runs `20261126_104036`, `20261126_110356`, có trường `cost`); chênh
    với bản cũ nằm trong nhiễu (McNemar không có ý nghĩa).
 1. Cài biến thể "Predict theo trigger" (cờ trong `KGEnv`) và cài lại ablation "tắt Predict" (`--ablate` hiện không có
-   tác dụng).
+   tác dụng). Thiết kế chốt 2026-11-27: một cờ `--predict_mode {always, trigger, off}`, xem "Biến thể Predict theo
+   trigger".
 2. Chạy ablation với cấu hình chính: Predict tắt / theo trigger (3 dataset); tắt `--collect_predict` trên wikidata5m;
    Propose `llm` so với `prob` (phải comment dòng `return` test trong `KGEnv.propose_action` trước khi chạy); prior ba
    tầng ở cấp agent nếu cần. Tùy chọn: chế độ gắn nhãn observed/predicted (bỏ "corroborate" trong `examples` trước).

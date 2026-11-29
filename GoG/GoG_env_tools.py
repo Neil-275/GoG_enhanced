@@ -97,6 +97,7 @@ class KGEnv:
             self.kg, self.gnn, self.dataset_name,
             max_slots=args.max_selected_relations, k_predict=args.predict_topk,
             prior_variant=getattr(args, "prior_variant", "finetune"),
+            predict_mode=getattr(args, "predict_mode", "always"),
         )
         print(f"Dataset Name: {self.dataset_name}")
         logger.info(f"Initialized KGInterface with dataset: {self.dataset_name}")
@@ -1021,8 +1022,12 @@ class KGEnv:
         """Calibrated GNN top-`predict_topk` for one replay hop: [(entity, P(e | r, d))].
 
         No P(r, d) factor: the path is already fixed by what the agent collected.
+        Under --predict_mode trigger the GNN runs only where `node` has no G_inc edge of (relation, direction).
         """
         if str(node) not in self.kg.entities:
+            return []
+        if self.prob_propose.predict_mode != "always" and not self.prob_propose.predict_allowed(
+                bool(self._observed_neighbors(node, relation, direction))):
             return []
         entities, probs = self.prob_propose.predict(str(node), self.prob_propose.space.slot(relation, direction))
         k = self.args.predict_topk
