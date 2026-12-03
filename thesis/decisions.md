@@ -180,7 +180,34 @@ McNemar exact ghép cặp theo id, so với luôn chạy (số câu chỉ luôn-
 - Chi phí: bỏ hẳn GNN chỉ giảm wall time khoảng 8% trên fb15k (9.49 → 8.76 s/câu); trên family trigger và không
   Predict còn chậm hơn luôn chạy. LLM chiếm phần lớn thời gian, nên viết "chi phí GNN nhỏ so với LLM".
 - Script: `scratchpad/mcnemar_predict.py` của session 2026-11-29 (dùng `load_predictions`/`evaluate` của
-  `evaluation.py` trên các file `.json` đã postprocess). Wikidata5m của bảng này vẫn chờ đợt vast.ai.
+  `evaluation.py` trên các file `.json` đã postprocess).
+
+**Wikidata5m `test_subset_500`** (vast.ai 2026-12-03, RTX 3060 6 GB, 62 GiB RAM; code commit `e88d07c`, chưa có sửa
+`THETA` của 2026-12-03, giống các run family/fb15k ở trên). Cờ chung `--propose_mode prob --representative_only`
+(`local_ppr` bật mặc định cho wd5m). Run chính được chạy lại cùng đợt để có `cost`; khớp run cũ `20261117` (0.820 /
+0.736 / 0.726; McNemar 3/2 và 3/3 câu, p = 1). Log và số đo `time -v`: `results/wd5m_vast_logs_20261203/`.
+
+| Biến thể | ts | Hits@Any | Hits@Hard | F1 | GNN/câu | GNN s/câu | Wall s/câu | RAM đỉnh | Thời gian run |
+|---|---|---|---|---|---|---|---|---|---|
+| không Predict | `20261203_075153` | 0.378 | 0.082 | 0.306 | 0 | 0 | 6.27 | 48.1 GB | 64 phút |
+| theo trigger | `20261203_085602` | 0.788 | 0.500 | 0.695 | 0.90 | 0.04 | 5.31 | 48.1 GB | 56 phút |
+| tắt `--collect_predict` | `20261203_095207` | 0.792 | 0.554 | 0.699 | 1.55 | 0.09 | 5.47 | 48.1 GB | 57 phút |
+| luôn chạy (chạy lại) | `20261203_065730` | 0.822 | 0.736 | 0.730 | 2.80 | 0.18 | 5.10 | 48.2 GB | 54 phút |
+
+Thời gian run gồm khoảng 7 phút load đồ thị (hai đồ thị NetworkX, 4.59M node, 20.5M cạnh). McNemar exact so với luôn
+chạy (chỉ luôn-chạy đúng / chỉ biến thể đúng): không Predict Any 224/2 (p = 5e-64), Hard 328/1 (p = 6e-97); trigger Any
+20/3 (p = 5e-4), Hard 121/3 (p = 3e-32); tắt `--collect_predict` Any 17/2 (p = 7e-4), Hard 94/3 (p = 2e-24).
+
+Đọc kết quả wd5m:
+- Cùng chiều với family và fb15k: Hits@Hard không Predict < trigger < luôn chạy, đều có ý nghĩa rất mạnh. Khác fb15k,
+  trigger trên wd5m làm tụt cả Hits@Any (20/3 câu).
+- Không Predict sụp cả Hits@Any (0.822 → 0.378) vì 268/500 câu trả lời rỗng hoặc "unknown": ở lượt Propose đầu tại
+  `q_entity`, mọi slot được chọn đều không có cạnh observed ở 280/500 câu (đo trên `prob_propose.slots`). Trên wd5m,
+  slot cần thiết thường rỗng hẳn; trên family/fb15k nó thường còn cạnh khác. Vì vậy trigger trên wd5m giữ được nhiều
+  hơn (0.500), nhưng vẫn mất 121 câu hard.
+- Tắt GNN ở Collect: Hits@Hard 0.736 → 0.554, tức GNN trong Collect phục hồi thêm khoảng 18 điểm đáp án cứng.
+- Chi phí: GNN chỉ 0.18 s/câu trên đồ thị 20.5M cạnh (local push); bỏ GNN không làm run nhanh hơn (không Predict còn
+  chậm nhất vì agent đi thêm bước). RAM đỉnh khoảng 48 GB không phụ thuộc biến thể, do hai đồ thị NetworkX chiếm phần lớn.
 
 ## Baseline (chốt 2026-11-18)
 
@@ -196,10 +223,10 @@ Wikidata5m bật `local_ppr` mặc định trong `gnn_config.py`.
 |---|---|---|---|---|
 | family | `results/gpt-4o-mini/family/1_5_3_0.0_test_predictions_20261126_104036.jsonl` (chạy lại 2026-11-26; bản cũ `20261107_220309`: 0.879 / 0.667 / 0.565) | 0.864 | 0.687 | 0.558 |
 | fb15k_237 | `results/gpt-4o-mini/fb15k_237/1_5_3_0.0_test_predictions_20261126_110356.jsonl` (chạy lại 2026-11-26; bản cũ `20261107_232348`: 0.939 / 0.694 / 0.718) | 0.928 | 0.704 | 0.734 |
-| wikidata5m (`test_subset_500`) | `results/gpt-4o-mini/wikidata5m/1_5_3_0.0_test_subset_500_predictions_20261117_094402.jsonl` | 0.82 | 0.736 | 0.726 |
+| wikidata5m (`test_subset_500`) | `results/gpt-4o-mini/wikidata5m/1_5_3_0.0_test_subset_500_predictions_20261203_065730.jsonl` (chạy lại 2026-12-03 trên vast.ai để có `cost`; bản cũ `20261117_094402`: 0.82 / 0.736 / 0.726, McNemar p = 1) | 0.822 | 0.736 | 0.730 |
 
 Ablation đã có: tắt `--collect_predict` (run 20261109) trên family (Hits@Hard 0.268, F1 0.478) và fb15k_237
-(Hits@Hard 0.515, Hits@Any 0.906, F1 0.715). Wikidata5m chưa có.
+(Hits@Hard 0.515, Hits@Any 0.906, F1 0.715); wikidata5m `20261203_095207` (Hits@Hard 0.554, Hits@Any 0.792, F1 0.699).
 
 ### Chạy lại run chính với calibration mới (chốt 2026-11-26)
 
@@ -215,7 +242,8 @@ và làm mốc cho mọi ablation, McNemar. Wikidata5m (`20261117`) chạy sau k
 Đây là nguyên tắc Predict luôn chạy áp dụng cho Collect: Predict có mặt ở Propose (tìm bằng chứng) và ở Collect (gom
 đáp án), với cửa lọc ở đầu ra là ngưỡng θ trên độ tin cậy đường đi. Chương Phương pháp trình bày nó như một phần của
 Collect. Chương Thực nghiệm có mục tách đóng góp: agent chọn slot và entity để Collect, còn GNN trong Collect phục hồi
-hard answer (dùng cặp ablation 1107/1109). Cần chạy thêm ablation tắt `--collect_predict` trên wikidata5m.
+hard answer (dùng cặp ablation 1107/1109). Ablation tắt `--collect_predict` trên wikidata5m: xong 2026-12-03, xem
+"Kết quả bảng ba dòng".
 
 ## Đóng góp chính: agent pipeline (chốt 2026-11-18)
 
@@ -346,7 +374,8 @@ cho Evidence Policy; cần đọc trajectory để tìm nguyên nhân thật.
    tác dụng). Thiết kế chốt 2026-11-27: một cờ `--predict_mode {always, trigger, off}`, xem "Biến thể Predict theo
    trigger".
 2. Chạy ablation với cấu hình chính: Predict tắt / theo trigger (3 dataset; family và fb15k_237 **xong 2026-11-29**,
-   xem "Kết quả bảng ba dòng"; còn wikidata5m); tắt `--collect_predict` trên wikidata5m;
+   xem "Kết quả bảng ba dòng"; wikidata5m **xong 2026-12-03**); tắt `--collect_predict` trên wikidata5m (**xong**
+   2026-12-03);
    Propose `llm` so với `prob` (phải comment dòng `return` test trong `KGEnv.propose_action` trước khi chạy); prior ba
    tầng ở cấp agent nếu cần. Tùy chọn: chế độ gắn nhãn observed/predicted (bỏ "corroborate" trong `examples` trước).
 3. Chạy lại `eval_prob_propose` trên cả ba dataset để có số đánh giá module, `rd@1`, và số QA cho phụ lục.
