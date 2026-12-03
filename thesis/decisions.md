@@ -146,6 +146,42 @@ thiếu không quan sát được". Nếu biến thể này giữ được gần
   phân biệt được slot đủ và slot thiếu một phần; trigger theo xác suất thiếu chính là relation prior, vốn đã nằm trong
   bộ chọn slot.
 
+### Kết quả bảng ba dòng: không Predict / theo trigger / luôn chạy (chạy 2026-11-29)
+
+Code commit `16a113f`, cấu hình chính (`--representative_only --local_ppr`, gpt-4o-mini), không câu nào lỗi. Mốc
+"luôn chạy" là run chính `20261126`. File: `results/gpt-4o-mini/<dataset>/1_5_3_0.0_test_predictions_<ts>.jsonl`.
+
+| Dataset | Biến thể | ts | Hits@Any | Hits@Hard | F1 | GNN/câu | GNN s/câu | Wall s/câu |
+|---|---|---|---|---|---|---|---|---|
+| family | không Predict | `20261129_193357` | 0.646 | 0.056 | 0.405 | 0 | 0 | 7.49 |
+| family | theo trigger | `20261129_190752` | 0.778 | 0.167 | 0.472 | 0.75 | 0.02 | 7.80 |
+| family | luôn chạy | `20261126_104036` | 0.864 | 0.687 | 0.558 | 4.14 | 0.12 | 6.85 |
+| fb15k_237 | không Predict | `20261129_211800` | 0.739 | 0.281 | 0.553 | 0 | 0 | 8.76 |
+| fb15k_237 | theo trigger | `20261129_195857` | 0.933 | 0.493 | 0.733 | 1.27 | 0.21 | 8.72 |
+| fb15k_237 | luôn chạy | `20261126_110356` | 0.928 | 0.704 | 0.734 | 13.89 | 2.57 | 9.49 |
+
+McNemar exact ghép cặp theo id, so với luôn chạy (số câu chỉ luôn-chạy đúng / chỉ biến thể đúng):
+
+| Dataset | Biến thể | Hits@Any | Hits@Hard |
+|---|---|---|---|
+| family | theo trigger | 22 / 5, p = 1.5e-3 | 110 / 7, p = 6.4e-25 |
+| family | không Predict | 44 / 1, p = 2.6e-12 | 127 / 2, p = 2.5e-35 |
+| fb15k_237 | theo trigger | 10 / 13, p = 0.68 | 143 / 29, p = 2.6e-19 |
+| fb15k_237 | không Predict | 113 / 11, p = 1.8e-22 | 250 / 22, p = 3.9e-50 |
+
+Đọc kết quả:
+- Luận điểm "phải gọi GNN ở mọi cặp được chọn" đứng vững trên trục tìm đáp án cứng: trigger mất phần lớn Hits@Hard ở
+  cả hai dataset, có ý nghĩa rất mạnh. Family: trigger gần mức không Predict (0.167 so với 0.056), sát mức sàn offline
+  0.13. Fb15k: trigger giữ được nhiều hơn (0.493, trên mức sàn 0.37), vì agent tìm lại qua quan hệ khác.
+- Fb15k: trigger không làm hại Hits@Any và F1 (p = 0.68), với số lượt GNN ít hơn khoảng 11 lần. Khi viết, đặt luận
+  điểm vào Hits@Hard, không vào F1; bảng phải có cột lượt GNN để thể hiện đánh đổi.
+- Không Predict tụt cả Hits@Any trên fb15k (0.928 → 0.739), nên GNN còn đóng góp cho đáp án nói chung. Hits@Hard của
+  không Predict khác 0 (0.056 / 0.281) vì hard answer có thể đến qua quan hệ khác, đúng như dự đoán.
+- Chi phí: bỏ hẳn GNN chỉ giảm wall time khoảng 8% trên fb15k (9.49 → 8.76 s/câu); trên family trigger và không
+  Predict còn chậm hơn luôn chạy. LLM chiếm phần lớn thời gian, nên viết "chi phí GNN nhỏ so với LLM".
+- Script: `scratchpad/mcnemar_predict.py` của session 2026-11-29 (dùng `load_predictions`/`evaluate` của
+  `evaluation.py` trên các file `.json` đã postprocess). Wikidata5m của bảng này vẫn chờ đợt vast.ai.
+
 ## Baseline (chốt 2026-11-18)
 
 Số của StructGPT, ToG, PoG, GR-Agent và GoG trong bản thảo là kết quả thật do tác giả tự đo trên family và fb15k_237.
@@ -309,7 +345,8 @@ cho Evidence Policy; cần đọc trajectory để tìm nguyên nhân thật.
 1. Cài biến thể "Predict theo trigger" (cờ trong `KGEnv`) và cài lại ablation "tắt Predict" (`--ablate` hiện không có
    tác dụng). Thiết kế chốt 2026-11-27: một cờ `--predict_mode {always, trigger, off}`, xem "Biến thể Predict theo
    trigger".
-2. Chạy ablation với cấu hình chính: Predict tắt / theo trigger (3 dataset); tắt `--collect_predict` trên wikidata5m;
+2. Chạy ablation với cấu hình chính: Predict tắt / theo trigger (3 dataset; family và fb15k_237 **xong 2026-11-29**,
+   xem "Kết quả bảng ba dòng"; còn wikidata5m); tắt `--collect_predict` trên wikidata5m;
    Propose `llm` so với `prob` (phải comment dòng `return` test trong `KGEnv.propose_action` trước khi chạy); prior ba
    tầng ở cấp agent nếu cần. Tùy chọn: chế độ gắn nhãn observed/predicted (bỏ "corroborate" trong `examples` trước).
 3. Chạy lại `eval_prob_propose` trên cả ba dataset để có số đánh giá module, `rd@1`, và số QA cho phụ lục.
