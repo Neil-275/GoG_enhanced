@@ -23,3 +23,4 @@ light_data_for_kaggle/
 analys/
 offline_evaluation.py
 check_link_prediction_leakage.py
+server_wd5m/

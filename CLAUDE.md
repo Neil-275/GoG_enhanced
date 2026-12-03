@@ -93,7 +93,7 @@ requirement before `Collect`, or batched multi-entity Propose.
   `relation_inference/model/*_{pretrain,finetune}.pt` files are dated 2026-10-27, so they were retrained after it.
 - **wikidata5m.** `KGEnv` needs `calibration_results_wikidata5m_*_localpush.pkl`, which only the vast.ai run fits
   (`notebooks/run_eval_bundle.py`, steps in `vast/README.md`; plan in `docs/eval_plan_wikidata5m.md`). Local RAM
-  (16 GB) cannot load the graph. `server_wd5m/` holds the copies used on the server.
+  (16 GB) cannot load the graph. `server_wd5m/` (local, gitignored) holds stale copies from an earlier server run; vast.ai pulls code from GitHub.
 
 ## Running
 
