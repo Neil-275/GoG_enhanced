@@ -39,8 +39,9 @@ văn ghi W6 là hạn chế còn tồn tại, kèm lý do này.
   entity đang xét (relation prior). Không viết rằng Propose "phát hiện" chỗ thiếu.
 - **Phản biện rủi ro "khớp với BRINK":** dùng ablation prior ba tầng (finetune / pretrain tự giám sát / noprior)
   trong eval bundle `results/eval_bundle/NOTE_20261109_022826.md`. Tỷ lệ hard answer nằm trong các entity dự đoán:
-  family 0.63/0.61/0.58, fb15k_237 0.57/0.52/0.50, wikidata5m 0.73/0.71/0.66. Ở cấp agent, finetune so với pretrain
-  trên fb15k chỉ chênh +1.3 điểm. Propose được gọi tại bất kỳ entity nào agent chọn.
+  family 0.63/0.61/0.58, fb15k_237 0.57/0.52/0.50, wikidata5m 0.73/0.71/0.66. Cấp agent trên fb15k (2026-12-03),
+  Hits@Hard 0.704 / 0.681 / 0.626, F1 0.734 / 0.679 / 0.680; xem "Ablation relation prior ở cấp agent" (con số "+1.3"
+  cũ không dùng). Propose được gọi tại bất kỳ entity nào agent chọn.
 - **Lập luận cho Predict luôn chạy:** trục chính gồm (1) chỗ thiếu không quan sát được dưới giả định thế giới mở, nên
   trigger nào cũng chỉ là ước lượng thay thế, và trigger của GoG-SP đã thất bại (kích hoạt 12%, Hits@Hard có điều kiện
   52.3% so với 19.6%); (2) chuyển cửa lọc từ đầu vào (có gọi hay không) sang đầu ra (ngưỡng θ trên `P(e)` đã
@@ -62,7 +63,8 @@ dưới dạng phương án thiết kế đã cân nhắc và bị loại, đư�
 - W1: bảng ba dòng: tắt Predict, Predict theo trigger, Predict luôn chạy. Biến thể theo trigger (chốt 2026-11-18)
   là một cờ trong `KGEnv`: chỉ Predict khi slot không có cạnh observed nào, mô phỏng breakpoint "relation hoàn toàn
   vắng mặt" của GoG-SP. Cần cài.
-- W3: so `--propose_mode llm` với `prob` trong cùng điều kiện.
+- W3: so `--propose_mode llm` với `prob` trong cùng điều kiện. **Hạ xuống ưu tiên thấp 2026-12-03**, xem "So sánh
+  Propose `llm` với `prob`: ưu tiên thấp".
 - W5: kết quả trên wikidata5m.
 
 ### Biến thể No-Predict (chốt 2026-11-26)
@@ -208,6 +210,180 @@ chạy (chỉ luôn-chạy đúng / chỉ biến thể đúng): không Predict A
 - Tắt GNN ở Collect: Hits@Hard 0.736 → 0.554, tức GNN trong Collect phục hồi thêm khoảng 18 điểm đáp án cứng.
 - Chi phí: GNN chỉ 0.18 s/câu trên đồ thị 20.5M cạnh (local push); bỏ GNN không làm run nhanh hơn (không Predict còn
   chậm nhất vì agent đi thêm bước). RAM đỉnh khoảng 48 GB không phụ thuộc biến thể, do hai đồ thị NetworkX chiếm phần lớn.
+
+### So sánh Propose `llm` với `prob`: ưu tiên thấp (chốt 2026-12-03)
+
+Thí nghiệm này kiểm tra luận điểm "chọn cặp (quan hệ, hướng) bằng `P(r,d)` đã calibrate tốt hơn để LLM tự chọn". Nó
+không bị bỏ hẳn, nhưng xếp cuối danh sách và chỉ làm khi reviewer yêu cầu. Lý do:
+- Cách chọn của chế độ `llm` (LLM chọn quan hệ, rồi một prompt riêng chọn hướng) là thiết kế tự làm của bản cũ, chưa
+  có paper nào công bố. Thắng một baseline tự dựng thì reviewer có thể xem là đánh hình nộm, nên không chứng minh được
+  nhiều. Paper cũng không nhắc bản cũ như một công trình riêng.
+- Việc LLM chọn quan hệ đã được kiểm tra ở cấp hệ thống qua các baseline đã công bố trong bảng chính: ToG, PoG, GoG đều
+  cho LLM chọn hoặc cắt tỉa quan hệ. Giới hạn: bảng chính không tách được phần chênh lệch do chọn quan hệ, vì các
+  baseline đó còn không có GNN.
+- Muốn chạy thì phải sửa code trước (xem bên dưới), và tốn khoảng 30 phút (family) cộng 2 giờ (fb15k) chạy agent.
+
+**Hệ quả khi viết đóng góp 2 (Propose xác suất):** không viết "chọn slot chính xác hơn LLM". Viết bằng số tuyệt đối của
+đánh giá module (`eval_prob_propose`: `rd@1`, tỷ lệ gold slot nằm trong tập slot được chọn, tỷ lệ hard answer nằm trong
+các entity dự đoán) cùng ablation prior ba tầng. Lợi thế so với LLM chỉ nêu ở dạng tính chất thiết kế: không gọi LLM,
+tất định, xác suất đã calibrate nên đặt được ngưỡng θ ở đầu ra.
+
+**Nếu reviewer hỏi "sao không để LLM chọn":** phương án rẻ là so `rd@1` ở cấp module với prompt cắt tỉa quan hệ kiểu ToG
+(đã công bố, không bị coi là tự chế), chạy vài phút, không cần GPU cho phần LLM.
+
+**Hai lỗi của nhánh `llm`** (chứng minh 2026-12-03 bằng stub trên CPU, không LLM/GNN):
+1. `KGEnv.propose_action` có hai dòng `return` test đang chạy: dòng `return (self.propose(q_sub, e_current))` (đã biết)
+   và dòng `return candidates ## Uncomment this line for testing type-checking` nằm trong vòng lặp quan hệ. Chỉ comment
+   dòng đầu thì hàm trả về list entity dự đoán của quan hệ đầu tiên, không có Observation, không ghi
+   `selected_relations`. Dòng `return type_check_candidates` ngay trên cũng là test, chạy khi bật `--type_check`.
+   Không sửa, vì nhánh `llm` được giữ làm khung ablation; ai chạy nhánh này phải bỏ cả hai.
+2. θ của Collect replay lấy từ `ProbabilisticPropose.theta`, mà hằng số `THETA` là 1 và chỉ `propose_question` (chế độ
+   `prob`) hạ nó xuống 0.1. Ở chế độ `llm`, `--collect_predict` vì vậy bị tắt gần hết suốt run (replay với ngưỡng 1 không
+   giữ được entity dự đoán nào). **Đã sửa 2026-12-03: `THETA = 0.1`** trong `GoG/prob_propose.py`. Các run `prob` đã có
+   không bị ảnh hưởng: `KGEnv` dùng chung cho mọi câu, và câu đầu tiên của cả năm run (hai run chính, hai run trigger,
+   wikidata5m `20261117`) đều Propose trước khi Collect, nên θ đã là 0.1 trước lần replay đầu tiên.
+
+### Ablation relation prior ở cấp agent (chốt 2026-12-03)
+
+Luận điểm: relation prior (khả năng slot bị thiếu cạnh) đóng góp cho agent chạy trọn vòng, không chỉ ở cấp module. Thí
+nghiệm cũng trả lời phản biện "prior khớp với cách BRINK xóa cạnh": nếu `noprior` gần bằng cấu hình chính thì hệ thống
+không phụ thuộc prior học từ BRINK; nếu thấp hơn rõ thì prior có đóng góp, và so `pretrain` (tự giám sát, không dùng
+nhãn BRINK) với `finetune` cho biết phần đóng góp đó có đến từ nhãn BRINK không.
+
+**Số cũ không dùng được** (kiểm tra 2026-12-03): "+1.3 điểm" là Hits@Hard 0.691 / 0.678 của
+`results/gpt-4o-mini/fb15k_237/1_5_3_0.0_test_predictions_{finetune,pretrain}.jsonl` (chạy 2026-10-14 và 2026-10-25),
+tức trước khi train lại prior (2026-10-27) và trước calibration `_localpush` (2026-11-09); record không lưu lệnh chạy.
+McNemar Hits@Hard 41/34, p = 0.49. Trên family hai run tương ứng cho pretrain 0.697 > finetune 0.672 (p = 0.33).
+Độ dao động giữa hai lần chạy cùng prior finetune (run chính `20261126_110356` so với run finetune cũ) là 36/29 câu
+lệch ở Hits@Hard, nên chênh lệch dưới khoảng 3 điểm Hits@Hard khó đạt p < 0.05. Đây là ước lượng thô: hai run này khác
+cả code và calibration, không phải nhiễu thuần giữa hai lần chạy cùng cấu hình (chưa đo). Kết luận dựa vào McNemar.
+
+**Số cấp module dùng được:** eval bundle `results/eval_bundle/NOTE_20261109_022826.md` dùng weight hiện tại
+(`relation_inference/model/*.pt` ngày 2026-10-27) và calibration `_localpush`; số ở mục "Propose và Predict luôn chạy".
+
+**Quyết định:**
+- Chạy `--prior_variant noprior` ở cấp agent trên fb15k_237, cấu hình chính giữ nguyên (`--collect_predict
+  --representative_only --local_ppr`). Bắt đầu 2026-12-03 14:52, file `1_5_3_0.0_test_predictions_20261203_145217.jsonl`.
+  Code: commit `e88d07c` cộng thay đổi chưa commit của `GoG/prob_propose.py` (`THETA = 0.1`, bỏ hai dòng gán cứng
+  theta/mass); với Propose `prob` giá trị θ = 0.1 và mass = 0.95 giống run chính. Chạy bằng `python -m GoG.GoG`
+  (gọi `GoG/GoG.py` theo đường dẫn từ shell báo lỗi import).
+- Thêm run `--prior_variant pretrain` ở cấp agent trên fb15k_237 bằng weight hiện tại vào danh sách việc cần làm.
+- Bỏ ô "không Predict + noprior": phép kiểm tra slot 2026-11-26 đã trả lời.
+- Wikidata5m: chỉ báo prior ba tầng ở cấp module, không đưa vào đợt vast.ai.
+
+**Kết quả `noprior` trên fb15k_237 (chạy 2026-12-03, 69 phút, không câu nào lỗi):**
+
+| Biến thể | ts | Hits@Any | Hits@Hard | F1 | Propose/câu | Slot/Propose | Tỷ lệ slot rỗng | Wall s/câu | Token vào |
+|---|---|---|---|---|---|---|---|---|---|
+| finetune (run chính) | `20261126_110356` | 0.928 | 0.704 | 0.734 | 1.76 | 2.51 | 0.191 | 9.49 | 4.72M |
+| noprior | `20261203_145217` | 0.878 | 0.626 | 0.680 | 1.66 | 2.78 | 0.378 | 7.67 | 4.42M |
+
+McNemar exact so với run chính (chỉ run chính đúng / chỉ `noprior` đúng): Hits@Any 43 / 16, p = 5.8e-4; Hits@Hard
+66 / 24, p = 1.1e-5.
+
+Đọc kết quả:
+- Prior đóng góp ở cấp agent, có ý nghĩa: Hits@Hard giảm 7.8 điểm, Hits@Any giảm 5 điểm. Mức giảm Hits@Hard gần bằng mức
+  giảm ở cấp module (tỷ lệ hard trong entity dự đoán 0.573 → 0.502, 7.1 điểm), nên agent không bù được phần prior mất.
+- Cơ chế (giải thích theo tương quan, chưa tách nhân quả): bi-encoder không phân biệt hướng, nên khi bỏ prior, `P(r,d)`
+  chia đều cho hai hướng của cùng quan hệ (ví dụ câu 0: 0.499 / 0.499). Ở lượt Propose đầu, tỷ lệ câu chọn cả hai hướng
+  của một quan hệ là 0.757 so với 0.428; slot rỗng tăng gấp đôi; tỷ lệ câu có hard answer nằm trong pool ứng viên của
+  lượt Propose đầu giảm từ 0.794 xuống 0.685. "Pool" = cạnh observed cộng top-`k_predict` GNN của các slot được chọn,
+  trước θ và trước khi rút đại diện (agent chỉ thấy một đại diện mỗi slot), nên đây không phải tỷ lệ agent "thấy" hard
+  answer.
+- Hệ quả: lời phản biện "prior khớp với BRINK" giờ cần trả lời ở cấp agent, nên việc 1b (`pretrain` cấp agent) trở thành
+  cần thiết, không còn là tùy chọn.
+- Ghi chú cho việc efficiency: trung vị lượt GNN mỗi câu là 3 ở cả hai run. Trung bình 13.89 của run chính bị kéo bởi
+  vài câu Collect replay nhiều hop (một câu 2786 lượt; năm câu lớn nhất chiếm khoảng 4.6k trên 7.5k lượt), nên bảng chi
+  phí phải báo cả trung vị và tách Propose/Collect. Lượt GNN đếm số lần cache `predict_cache` (dùng chung giữa các câu)
+  không trúng, nên phụ thuộc thứ tự câu.
+- Script: `scratchpad/noprior_analysis.py` và `scratchpad/mcnemar_prior.py` của session 2026-12-03.
+
+**Kết quả ba tầng trên fb15k_237** (thêm `pretrain` chạy 2026-12-03 21:36, 95 phút, không câu nào lỗi, cùng code và lệnh
+với `noprior`, chỉ đổi `--prior_variant pretrain`):
+
+| Biến thể | ts | Hits@Any | Hits@Hard | F1 | Precision | Recall | Propose/câu | Slot/Propose | Slot rỗng | Hard trong pool Propose đầu | \|R_t\| TB | Wall s/câu | Token vào |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| finetune (run chính) | `20261126_110356` | 0.928 | 0.704 | 0.734 | 0.705 | 0.867 | 1.76 | 2.51 | 0.191 | 0.794 | 42.3 | 9.49 | 4.72M |
+| pretrain | `20261203_213632` | 0.906 | 0.681 | 0.679 | 0.650 | 0.831 | 1.96 | 2.74 | 0.202 | 0.767 | 50.0 | 10.60 | 4.97M |
+| noprior | `20261203_145217` | 0.878 | 0.626 | 0.680 | 0.661 | 0.785 | 1.66 | 2.78 | 0.378 | 0.685 | 36.1 | 7.67 | 4.42M |
+
+Kiểm định ghép cặp (McNemar exact cho Hits; F1: chênh trung bình, CI95 bootstrap 5000 lần, Wilcoxon):
+
+| Cặp | Hits@Any | Hits@Hard | F1 |
+|---|---|---|---|
+| finetune vs pretrain | 26 / 14, p = 0.081 | 38 / 26, p = 0.17 | +0.055 [0.028, 0.082], p = 8.5e-5 |
+| pretrain vs noprior | 39 / 24, p = 0.077 | 61 / 31, p = 2.3e-3 | −0.001 [−0.030, 0.028], p = 0.72 |
+| finetune vs noprior | 43 / 16, p = 5.8e-4 | 66 / 24, p = 1.1e-5 | +0.054 [0.023, 0.084], p = 4.9e-3 |
+
+Đọc kết quả:
+- **Tìm đáp án cứng chủ yếu nhờ phần cấu trúc của prior.** `pretrain` (tự giám sát trên chính đồ thị, không dùng nhãn
+  cạnh bị xóa của BRINK) lấy lại 5.5 trong 7.8 điểm Hits@Hard mà `noprior` mất, có ý nghĩa (p = 2.3e-3). Phần còn lại,
+  finetune hơn pretrain 2.3 điểm, không có ý nghĩa (p = 0.17; CI95 −0.7 đến +5.2 điểm,
+  xem "Ý nghĩa thống kê" bên dưới). Câu chữ: "most of the prior's gain in hard-answer recovery is obtained without benchmark labels"; không viết
+  "finetune bằng pretrain".
+- **Finetune giúp ở độ chính xác của tập đáp án.** F1 của pretrain bằng noprior (0.679 / 0.680) và thấp hơn finetune 5.5
+  điểm, có ý nghĩa. Pretrain gọi Propose nhiều hơn (1.96 so với 1.76), chọn nhiều slot hơn và gom nhiều entity hơn (50
+  so với 42), nên precision giảm (0.650 so với 0.705). Đây là phần đóng góp gắn với nhãn kiểu BRINK, phải nêu thẳng
+  trong mục phản biện "khớp với BRINK".
+- Pretrain chọn hướng gần như finetune (chọn cả hai hướng 0.472 so với 0.428, slot rỗng 0.202 so với 0.191), khác hẳn
+  noprior (0.757, 0.378): chọn đúng hướng là thứ prior học được từ cấu trúc.
+- Chi phí: pretrain đắt nhất (10.6 s/câu, 4.97M token) vì nhiều lượt Propose hơn; trung vị lượt GNN vẫn là 3 ở cả ba.
+- Script: `scratchpad/prior3_analysis.py` của session 2026-12-03 (F1 test tính inline).
+
+**Kết quả ba tầng trên family** (người dùng yêu cầu 2026-12-04; `noprior` và `pretrain` chạy nối tiếp 2026-12-04, mỗi
+run khoảng 22 phút, không câu nào lỗi, cùng code và lệnh như fb15k với `--dataset brink_dataset/family/test.tsv`).
+Hits@Any, Hits@Hard, F1 tính bằng `evaluation.py` trên gold có sẵn của `test.tsv`, như mọi run khác. Hai cột "gold mở
+rộng" là kiểm tra phụ, tính ngoài `evaluation.py`, không dùng làm số chính: gold mở rộng = gold có sẵn ∪ mọi entity của
+slot ở `q_entity` trong `knowledge_graph_complete.tsv` (slot lấy từ kết luận của `grounding`). Gold có sẵn và slot đó
+lệch nhau theo cả hai chiều (kiểm tra 2026-12-04): 43/198 câu slot có entity ngoài gold, 53/198 câu gold có entity ngoài
+slot, 144/198 trùng khớp; ví dụ câu 130 "Who is 84's nephew?" có gold `102, 25, 39, 79, 83, 85, 86` còn slot
+`nephew_of 84` là `102, 103, 461, 50, 80, 81`. Vì vậy cột này chỉ là cách chấm dễ dãi hơn, không phải "gold đúng".
+Cả 53 câu lệch kiểu "gold có entity ngoài slot" đều nằm trong 56 câu mà `q_entity` là đuôi của kết luận `grounding`
+(câu hỏi theo chiều nghịch); 142 câu `q_entity` là đầu đều khớp. Gold của 53 câu này không bằng slot ở chiều nào (kể cả
+hợp hai chiều); nguồn gốc chưa rõ, chưa điều tra. Hard answer luôn nằm trong slot đúng chiều (56/56), nên Hits@Hard không
+bị ảnh hưởng; Hits@Any, precision, F1 của 56 câu này đo trên gold khó giải thích.
+
+| Biến thể | ts | Hits@Any | Hits@Hard | F1 | F1 (gold mở rộng) | Precision (gold mở rộng) | Propose/câu | Slot/Propose | Slot rỗng | Chọn cả hai hướng | Hard trong pool Propose đầu | Wall s/câu |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| finetune (run chính) | `20261126_104036` | 0.864 | 0.687 | 0.558 | 0.607 | 0.604 | 1.48 | 2.77 | 0.213 | 0.889 | 0.672 | 6.85 |
+| pretrain | `20261204_082910` | 0.884 | 0.682 | 0.546 | 0.595 | 0.585 | 1.59 | 2.88 | 0.219 | 0.884 | 0.601 | 6.42 |
+| noprior | `20261204_080649` | 0.848 | 0.697 | 0.551 | 0.593 | 0.581 | 1.58 | 2.93 | 0.289 | 0.990 | 0.657 | 6.64 |
+
+Kiểm định ghép cặp: không cặp nào khác nhau có ý nghĩa. Hits@Hard finetune/pretrain 14/13 (p = 1), pretrain/noprior
+17/20 (p = 0.74), finetune/noprior 17/19 (p = 0.87); Hits@Any mọi cặp p ≥ 0.30; F1 và F1 gold mở rộng mọi cặp chênh
+≤ 0.014, CI95 chứa 0, p ≥ 0.58.
+
+Đọc kết quả:
+- **Trên family, prior không đóng góp ở cấp agent.** Ba tầng ngang nhau trên mọi chỉ số, kể cả theo gold mở rộng. Khớp
+  với các phép đo trước: cấp module chênh nhỏ (tỷ lệ hard trong entity dự đoán 0.626 / 0.609 / 0.575) và phép kiểm tra
+  slot 2026-11-26 (`noprior` nhỉnh 3 điểm recall). Agent bù được khoảng chênh 5 điểm ở cấp module.
+- **Lý do có thể: không gian slot nhỏ.** Family có 12 quan hệ (24 slot), Propose chọn khoảng 2.8 slot, và ngay cả với
+  prior finetune, 89% lượt Propose đầu đã chọn cả hai hướng của một quan hệ; prior không còn chỗ để lọc. Fb15k có 237
+  quan hệ, prior lọc hướng mạnh (0.43 so với 0.76) và đóng góp 7.8 điểm Hits@Hard. Đây là giải thích, chưa kiểm chứng
+  riêng.
+- **Câu chữ cho paper:** "the prior's benefit grows with the size of the relation space": không có trên family, lớn trên
+  fb15k. Wikidata5m (822 quan hệ) chỉ có bằng chứng cấp module (chọn đúng slot 0.996 / 0.979 / 0.816), nên phải ghi rõ
+  là cấp module. Phản biện "khớp với BRINK" trên family: finetune không hơn pretrain hay noprior, không có dấu hiệu khớp.
+- Script: `scratchpad/prior3_family.py` của session 2026-12-04.
+
+**Ý nghĩa thống kê của ablation prior (kiểm tra 2026-12-04).** Chênh lệch (điểm) với CI95 bootstrap ghép cặp 10000 lần;
+p của McNemar exact (Hits) hoặc Wilcoxon (F1), hiệu chỉnh Holm trên 9 phép kiểm định mỗi dataset:
+
+| Cặp | fb15k Hits@Any | fb15k Hits@Hard | fb15k F1 | family Hits@Hard | family F1 |
+|---|---|---|---|---|---|
+| finetune − pretrain | +2.2 [0.0, 4.4], Holm 0.31 | +2.2 [−0.7, 5.2], Holm 0.34 | **+5.5 [2.8, 8.2], Holm 7e-4** | +0.5 [−4.5, 5.6] | +1.2 [−1.6, 4.0] |
+| pretrain − noprior | +2.8 [0.0, 5.6], Holm 0.31 | **+5.6 [2.0, 9.1], Holm 0.014** | −0.1 [−3.1, 2.8] | −1.5 [−7.6, 4.5] | −0.4 [−3.5, 2.7] |
+| finetune − noprior | **+5.0 [2.2, 7.8], Holm 4e-3** | **+7.8 [4.4, 11.1], Holm 1e-4** | **+5.4 [2.3, 8.4], Holm 0.025** | −1.0 [−7.1, 5.1] | +0.8 [−2.1, 3.6] |
+
+Family: mọi Holm p = 1. In đậm là các chênh còn ý nghĩa sau Holm.
+- Fb15k: không phải nhiễu, đứng vững sau Holm, là finetune và pretrain hơn noprior ở Hits@Hard, và finetune hơn hai biến
+  thể kia ở F1. Finetune hơn pretrain ở Hits@Hard (+2.2) chưa phân biệt được với nhiễu; CI cho phép từ −0.7 đến +5.2
+  điểm, nên không được viết là "bằng nhau".
+- Family: không phân biệt được với nhiễu, nhưng CI Hits@Hard rộng khoảng ±6 điểm (198 câu). Viết "không thấy khác biệt;
+  loại được chênh lệch lớn hơn khoảng 6–7 điểm", không viết "prior vô dụng trên family".
+- Giới hạn: mỗi cấu hình một run. McNemar vẫn hợp lệ với tính ngẫu nhiên của LLM giữa các lần chạy, vì nếu hai cấu hình
+  thực chất như nhau thì số câu lệch hai phía đối xứng. Đơn vị lấy mẫu là câu hỏi, nên kết luận áp cho tập test này.
+- Script: `scratchpad/prior3_stats.py` của session 2026-12-04.
 
 ## Baseline (chốt 2026-11-18)
 
@@ -365,30 +541,75 @@ cho Evidence Policy; cần đọc trajectory để tìm nguyên nhân thật.
 
 **Hệ quả cho đóng góp 1:** đã sửa theo Q21 (A), xem mục Danh sách đóng góp.
 
-## Việc cần làm (gom ngày 2026-11-26)
+## Việc cần làm (cập nhật 2026-12-03)
 
-0. Chạy lại cấu hình chính trên family và fb15k_237 với calibration `_localpush` (xem "Chạy lại run chính với
-   calibration mới"). **Xong 2026-11-26** (runs `20261126_104036`, `20261126_110356`, có trường `cost`); chênh
-   với bản cũ nằm trong nhiễu (McNemar không có ý nghĩa).
-1. Cài biến thể "Predict theo trigger" (cờ trong `KGEnv`) và cài lại ablation "tắt Predict" (`--ablate` hiện không có
-   tác dụng). Thiết kế chốt 2026-11-27: một cờ `--predict_mode {always, trigger, off}`, xem "Biến thể Predict theo
-   trigger".
-2. Chạy ablation với cấu hình chính: Predict tắt / theo trigger (3 dataset; family và fb15k_237 **xong 2026-11-29**,
-   xem "Kết quả bảng ba dòng"; wikidata5m **xong 2026-12-03**); tắt `--collect_predict` trên wikidata5m (**xong**
-   2026-12-03);
-   Propose `llm` so với `prob` (phải comment dòng `return` test trong `KGEnv.propose_action` trước khi chạy); prior ba
-   tầng ở cấp agent nếu cần. Tùy chọn: chế độ gắn nhãn observed/predicted (bỏ "corroborate" trong `examples` trước).
-3. Chạy lại `eval_prob_propose` trên cả ba dataset để có số đánh giá module, `rd@1`, và số QA cho phụ lục.
-4. Thêm phần đo token và thời gian vào `GoG.py` và `KGEnv`; chạy khoảng 100 câu mỗi dataset để có số chi phí; đo latency
-   từng module của Propose.
-5. Chọn LLM thứ hai và chạy trên family test (thêm fb15k_237 nếu ngân sách cho phép).
-6. Tính McNemar (bảng chính và ablation) và CI95 cho wikidata5m từ dự đoán sẵn có.
-7. Đọc trajectory của 19 câu (fb15k_237) và 8 câu (family) "thấy hard answer mà bỏ qua", tìm nguyên nhân thật, sửa mục 6
-   của `docs/agent_trajectory_stats.md`.
-8. Kết quả GoG và GR-Agent trên wikidata5m `test_subset_500` (tác giả đang chạy).
+**Cách làm (người dùng đặt):** đi qua từng thí nghiệm theo thứ tự dưới đây. Mỗi lần trình bày MỘT thí nghiệm rồi chờ
+người dùng chốt; sau đó ghi quyết định có ngày vào file này. Khi trình bày, không dùng mã viết tắt (W1, C1...): nói rõ
+luận điểm nào của paper đang được kiểm tra, đo đại lượng gì, vì sao, và kết quả theo mỗi hướng ủng hộ hay bác luận điểm
+ra sao; kèm bằng chứng đang có, chi phí (thời gian, token, GPU), đề xuất giữ/bỏ. Mọi khẳng định về bug hay số liệu phải
+chạy code để chứng minh. Chỉ giao sub-agent khi người dùng yêu cầu; chỉ commit khi người dùng đồng ý. GPU 4 GB, mỗi lúc
+một job: kiểm tra `nvidia-smi` trước khi chạy bất cứ thứ gì dùng GPU.
+
+**Đã xong:**
+- Chạy lại cấu hình chính với calibration `_localpush` (2026-11-26): family `20261126_104036`, fb15k_237
+  `20261126_110356`, có trường `cost`. Đây là mốc cho mọi ablation và McNemar.
+- Đo chi phí (`GoG/cost.py`, commit `724acea`): token, thời gian từng module, lượt GNN ghi trong trường `cost`.
+- Bảng ba dòng không Predict / theo trigger / luôn chạy trên family và fb15k_237 (2026-11-29, cờ `--predict_mode`,
+  commit `16a113f`), xem "Kết quả bảng ba dòng". Wikidata5m xong 2026-12-03 trên vast.ai (việc 11), cùng đợt chạy lại
+  run chính wd5m (có `cost`) và tắt `--collect_predict`.
+- Sửa `THETA = 0.1` trong `GoG/prob_propose.py` (2026-12-03), xem "So sánh Propose `llm` với `prob`".
+
+**Thứ tự xét tiếp** (việc 1 là việc kế tiếp):
+1. ~~Prior `noprior` ở cấp agent trên fb15k_237~~: xong 2026-12-03 (`20261203_145217`, Hits@Hard 0.626 so với 0.704,
+   p = 1.1e-5), xem "Ablation relation prior ở cấp agent".
+   1b. ~~Prior `pretrain` ở cấp agent trên fb15k_237~~: xong 2026-12-03 (`20261203_213632`, Hits@Hard 0.681, F1 0.679),
+   xem "Kết quả ba tầng" trong "Ablation relation prior ở cấp agent". Thay số "+1.3" cũ.
+   1c. ~~Prior `noprior` và `pretrain` ở cấp agent trên family~~: xong 2026-12-04 (`20261204_080649`,
+   `20261204_082910`), ba tầng ngang nhau, xem "Kết quả ba tầng trên family".
+2. **Chạy lại `eval_prob_propose` trên ba dataset:** số đánh giá module (`rd@1`, tỷ lệ gold slot trong tập slot chọn,
+   tỷ lệ hard answer trong entity dự đoán) và QA của pipeline không agent cho phụ lục. Đây là nguồn số cho đóng góp 2.
+   Gold chỉ lấy cạnh drop outgoing (`q → hard`), bỏ khoảng 18% câu family.
+3. **Local push so với PPR matrix ở cấp module:** tỷ lệ hard answer trong entity dự đoán, RAM, latency; quét giới hạn
+   node/cạnh trên `smoke_val` wikidata5m. Dùng `--no-local_ppr`.
+4. **Quét θ** (cửa lọc ở đầu ra của Predict). Còn phải: đưa θ thành cờ (truyền vào constructor của
+   `ProbabilisticPropose` từ `KGEnv`). Hai dòng gán cứng `self.theta = 0.1`, `self.mass = 0.95` ở đầu
+   `propose_question` đã xóa 2026-12-03 (cùng thay đổi `THETA = 0.1`), nên giá trị truyền vào không còn bị ghi đè.
+5. **Calibration:** ECE / reliability diagram của `P(r,d)` và `P(e|r,d)` (supplementary).
+6. **Ablation fan-out của Collect** (`--ablate_collect` hoặc `--collect_fanout_max_hops 0`); kiểm tra cờ còn chạy đúng
+   trước khi chạy.
+7. **Predict luôn chạy có gây nhiễu không:** tỷ lệ entity trong `R_t` đến từ Predict mà sai so với
+   `knowledge_graph_complete.tsv`.
+8. **Phân rã lỗi các câu trượt hard:** sai slot / GNN không xếp vào top / bị θ lọc / thấy mà không Collect / hết
+   `max_steps`. Gộp việc đọc trajectory các câu "thấy hard mà bỏ" (tính lại trên run `20261126`, sửa mục 6 của
+   `docs/agent_trajectory_stats.md`).
+9. **Độ nhạy `max_steps`** (47 câu fb15k hết ngân sách ngay sau Propose): một run `max_steps=8`, hoặc chỉ ghi là hạn chế.
+10. **Efficiency:** tách lượt GNN giữa Propose và Collect từ `cost`, báo cả trung vị vì trung bình bị vài câu Collect
+    replay kéo lên (xem ghi chú ở "Ablation relation prior ở cấp agent") (viết "nhỏ hơn LLM", không viết "không đáng kể");
+    latency từng module; RAM và thời gian load đồ thị; so với GoG và GR-Agent.
+11. ~~Wikidata5m trên vast.ai, gom một đợt~~: xong 2026-12-03 (không Predict, trigger, tắt `--collect_predict`, chạy
+    lại run chính, RAM đỉnh), xem "Kết quả bảng ba dòng". Chạy trên commit `e88d07c`, chưa có sửa `THETA`.
+12. **Baseline:** kiểm tra có dự đoán từng câu của GoG và GR-Agent để làm McNemar (`results/gr_agent/` hiện chỉ có
+    family). GoG và GR-Agent trên wikidata5m `test_subset_500`: người dùng đang chạy.
+13. **LLM thứ hai** (chưa chọn); kiểm tra provider có trả `usage` không. Chạy trên family test, thêm fb15k_237 nếu ngân
+    sách cho phép.
+14. **McNemar** (bảng chính và ablation) và CI95 cho wikidata5m.
+15. **Ưu tiên thấp, chỉ khi reviewer yêu cầu:** so Propose `llm` với `prob`. Lý do và hai lỗi phải sửa trước khi chạy:
+    xem "So sánh Propose `llm` với `prob`: ưu tiên thấp". Phương án rẻ hơn: `rd@1` cấp module với prompt kiểu ToG.
+
+Tùy chọn: thay link predictor (`results/nbfnet/`); chế độ gắn nhãn observed/predicted (bỏ "corroborate" trong
+`prompts_v4/examples` trước).
 
 ## Còn mở
 
+- (rà soát 2026-12-04) Wikidata5m mới có ablation prior ở cấp module. Cách viết "lợi ích của prior tăng theo kích
+  thước không gian quan hệ" dựa nhiều vào wikidata5m (822 quan hệ); muốn khẳng định ở cấp agent thì thêm `noprior`
+  vào đợt vast.ai kế tiếp. Người dùng chưa quyết.
+- (rà soát 2026-12-04) Luận điểm trên mới có hai điểm dữ liệu cấp agent (family 12 quan hệ, fb15k 237), và hai dataset
+  còn khác nhau ở nhiều mặt. Kiểm tra rẻ, không LLM: trong fb15k, chia câu theo số quan hệ có mặt tại `q_entity` và
+  xem lợi ích của prior ở cấp module có tăng theo không. Chưa làm.
+- (rà soát 2026-12-04) Calibration của cả ba biến thể prior cùng mắc lỗi `gold_slot` chỉ lấy cạnh drop outgoing; chưa
+  đo ảnh hưởng lên từng biến thể. Các run so sánh cách nhau khoảng một tuần trên cùng tên model `gpt-4o-mini`; không
+  kiểm tra được thay đổi phía API.
 - Tên chính thức của hệ thống (đang tạm là PCF-Agent).
 - LLM thứ hai cho mục robustness.
 - Hạn nộp và giới hạn số trang của TKDE (kiểm tra hướng dẫn tác giả).

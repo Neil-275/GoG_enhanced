@@ -56,7 +56,7 @@ def baseline_cfg(variant: str) -> dict:
 PRIOR_PATHS = {dataset: prior_model_path(dataset, DEFAULT_PRIOR_VARIANT) for dataset in DATASETS}
 PREDICT_POOL = 200
 MASS = 0.95    # tau: cumulative P(r, d) at which slot expansion stops
-THETA = 1   # P(e) threshold for keeping a predicted entity; the top one is always kept
+THETA = 0.1   # P(e) threshold for keeping a predicted entity; the top one is always kept
 # When the GNN runs on a selected slot: 'always' on every slot; 'trigger' only on slots with no G_inc edge at
 # the entity; 'off' never (No-Predict). Slot selection never depends on it.
 PREDICT_MODES = ("always", "trigger", "off")
@@ -161,8 +161,6 @@ class ProbabilisticPropose:
         return self.propose_question(P.make_question(self.kg, self.ri, self.space, text, str(e)))
 
     def propose_question(self, q: P.Question) -> ProposeResult:
-        self.theta = 0.1
-        self.mass = 0.95
         with cost.timer("propose_slot_scoring"):
             slots, p_slot = self.slot_probs(q)
         chosen = []

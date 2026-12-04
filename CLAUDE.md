@@ -80,7 +80,8 @@ requirement before `Collect`, or batched multi-entity Propose.
   `KGEnv.propose_action` turn Propose into a test harness that returns a tuple. As of 2026-11-26 the `prob` one is
   commented out and the `llm` one (`propose_action`) is live, so `--propose_mode llm` runs write every question with
   `prediction: None` plus an `error`, without stopping the run. Comment it out before an `llm` agent run and check the
-  `error` field of results.
+  `error` field of results. `propose_action` has a second live test `return candidates` inside its relation loop, so
+  remove both before an `llm` run (see `thesis/decisions.md`, "So sánh Propose `llm` với `prob`").
 - **Prompt by flag.** `--representative_only` (the main config) selects `prompts_v4/examples_representative`, which
   pools observed and predicted candidates into one unlabelled representative; the "corroborate predicted" Evidence
   Policy exists only in the labelled-mode `examples` files.
@@ -128,8 +129,9 @@ python -m relation_inference.baseline.eval_prob_propose --dataset family        
 - `GoG/GoG_env_tools.py`: `KGEnv`, the actions. It is reused across questions, so per-question state resets in
   `assign_query`.
 - `GoG/GoG_env_utils.py`: rendering, argument parsing, path trace and replay helpers.
-- `GoG/prob_propose.py`: LLM-free Propose. `tau` and `theta` are hard-coded; `propose_question` resets `theta` to 0.1
-  while the constructor default is 1, so `--collect_predict` replay uses `theta = 1` until the first Propose call.
+- `GoG/prob_propose.py`: LLM-free Propose. `tau` (`MASS = 0.95`) and `theta` (`THETA = 0.1` since 2026-12-03, was 1)
+  are module constants used as constructor defaults; `KGEnv` passes neither and no flag sets them. Before 2026-12-03
+  `propose_question` re-assigned both to the same values on every call. Collect replay reads `prob_propose.theta`.
 - `GoG/kg_interface.py`: `KGInterface` loads triples, relations, and NetworkX graphs. `KGEnv` needs the graphs;
   `args={"build_nx_graphs": False}` is for data preparation only.
 - `GoG/gnn_interface.py`: `OneShotInterface` wraps the GNN and PPR sampler. Call `assign_graph(kg)` before `predict_topk`;
