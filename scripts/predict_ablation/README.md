@@ -1,8 +1,8 @@
 # Ablation Predict: không Predict / theo trigger / luôn chạy
 
 Script tái tạo thí nghiệm kiểm tra luận điểm "phải gọi GNN ở mọi cặp (quan hệ, hướng) Propose chọn, không chờ phát
-hiện chỗ thiếu". Thiết kế, kết quả và cách đọc nằm trong `thesis/decisions.md` (các mục "Biến thể No-Predict",
-"Biến thể Predict theo trigger", "Kết quả bảng ba dòng"). Cờ dùng: `--predict_mode {always, trigger, off}` trong
+hiện chỗ thiếu". Thiết kế, kết quả và cách đọc nằm trong `thesis/experiments.md`, mục "Predict tắt, theo
+trigger, luôn chạy". Cờ dùng: `--predict_mode {always, trigger, off}` trong
 `GoG/GoG.py` (commit `16a113f`). Chạy mọi script từ root repo.
 
 | File | Việc | Cần GPU / LLM |

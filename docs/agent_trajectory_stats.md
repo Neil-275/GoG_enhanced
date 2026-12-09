@@ -10,8 +10,8 @@ Hai run dưới đây là run đầy đủ mới nhất. Cả hai dùng `gpt-4o-
 
 | Dataset | File | Số câu | Hits@Any | Hits@Hard | HHR |
 |---|---|---|---|---|---|
-| fb15k_237 | `results/gpt-4o-mini/fb15k_237/1_5_3_0.0_test_predictions_20261107_232348.jsonl` | 540 | 0.939 | 0.694 | 0.740 |
-| family | `results/gpt-4o-mini/family/1_5_3_0.0_test_predictions_20261107_220309.jsonl` | 198 | 0.879 | 0.667 | 0.759 |
+| fb15k_237 | `results/deprecated/gpt-4o-mini/fb15k_237/1_5_3_0.0_test_predictions_20261107_232348.jsonl` | 540 | 0.939 | 0.694 | 0.740 |
+| family | `results/deprecated/gpt-4o-mini/family/1_5_3_0.0_test_predictions_20261107_220309.jsonl` | 198 | 0.879 | 0.667 | 0.759 |
 
 Run family `..._20261107_155341.jsonl` (151 câu, không có `--local_ppr`) cho số liệu gần như giống hệt nên không liệt
 kê riêng. Cả ba file đều không có câu nào mang `error`.

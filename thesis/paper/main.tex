@@ -1,0 +1,41 @@
+% Main file of the TKDE paper (IEEE journal template). Build from this folder:
+%   pdflatex main && bibtex main && pdflatex main && pdflatex main
+% Outline and claim wording: ../outline.md. Numbers: ../experiments.md.
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{cite}
+
+% Shared macros (methodology.tex also defines them with \providecommand).
+\providecommand{\sysname}{PCF-Agent} % placeholder name, see ../outline.md
+\providecommand{\Ginc}{\mathcal{G}_{\mathrm{inc}}}
+\providecommand{\Gcom}{\mathcal{G}^{\ast}}
+
+\begin{document}
+
+\title{TODO: Title}
+\author{TODO: Authors}
+% \markboth{IEEE Transactions on Knowledge and Data Engineering}{}
+
+\maketitle
+
+\input{sections/abstract}
+
+\input{sections/introduction}
+\input{sections/literature_review}
+\input{sections/methodology}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\section*{Acknowledgments}
+TODO.
+
+\bibliographystyle{IEEEtran}
+% \bibliography{references} % TODO: no .bib file yet
+
+\end{document}

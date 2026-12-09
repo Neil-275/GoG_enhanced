@@ -1,0 +1,475 @@
+% =====================================================================
+% Section 3: Methodology
+% Draft 1 (2026-12-08). Every mechanism below was checked against the code
+% on branch feat/propose-collect-finish; file references are in the
+% "% src:" comments and must be removed before submission.
+% \sysname is a placeholder (thesis/outline.md: name not final).
+% Citation keys marked "% TODO bib" are placeholders; no .bib entry exists yet.
+% =====================================================================
+\providecommand{\sysname}{PCF-Agent}
+\providecommand{\Ginc}{\mathcal{G}_{\mathrm{inc}}}
+\providecommand{\Gcom}{\mathcal{G}^{\ast}}
+\providecommand{\out}{\mathrm{out}}
+\providecommand{\inc}{\mathrm{in}}
+
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Problem Formulation}
+\label{sec:method:problem}
+
+A knowledge graph is a set of triples $\mathcal{G} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}$ over
+entities $\mathcal{E}$ and relations $\mathcal{R}$. We assume a complete graph $\Gcom$ that the system never sees, and
+an observed graph $\Ginc \subset \Gcom$ from which some triples have been removed. The removed triples
+$\mathcal{M} = \Gcom \setminus \Ginc$ are the missing facts.
+
+A question $q$ comes with a topic entity $e_q \in \mathcal{E}$ and a gold answer set $\mathcal{A}_q$. Following the
+BRINK benchmark~\cite{brink} % TODO bib
+, each question also has a \emph{hard answer} $a^{h}_q \in \mathcal{A}_q$: at least one triple of $\mathcal{M}$
+links $e_q$ and $a^{h}_q$, so the fact that makes $a^{h}_q$ an answer is absent from $\Ginc$. The hard answer itself is
+often still present in $\Ginc$ and reachable from $e_q$ through a different relation; what is missing is the edge
+that states the asked relation. Entity names are masked, so the system cannot recover the missing fact from the
+language model's parametric knowledge and must infer it from graph structure.
+
+The system returns a predicted answer set $\hat{\mathcal{A}}_q \subseteq \mathcal{E}$. The goal is to include
+$a^{h}_q$ in $\hat{\mathcal{A}}_q$ while keeping $\hat{\mathcal{A}}_q$ precise with respect to $\mathcal{A}_q$.
+
+\paragraph{Slots}
+We index the local structure of an entity by \emph{slots}. A slot $s = (r, d)$ pairs a relation $r \in \mathcal{R}$
+with a direction $d \in \{\out, \inc\}$ relative to the entity, so there are $2|\mathcal{R}|$ slots. For an entity $e$,
+the observed far ends of slot $s$ are
+\begin{equation}
+  N_s(e) =
+  \begin{cases}
+    \{e' : (e, r, e') \in \Ginc\} & d = \out,\\
+    \{e' : (e', r, e) \in \Ginc\} & d = \inc.
+  \end{cases}
+\end{equation}
+We call $s$ \emph{present} at $e$ if $N_s(e) \neq \emptyset$.
+A missing fact at $e$ either lies in an absent slot or in a slot that is present but incomplete. In BRINK the second
+case dominates: the slot of the removed edge still has another edge at $e_q$ in 83\% of Family and 72\% of
+FB15k-237 test questions (Section~\ref{sec:method:predict}). An observer of $\Ginc$ alone therefore cannot tell
+where the graph is incomplete, which motivates the design below.
+
+\subsection{Overview of \sysname}
+\label{sec:method:overview}
+
+\sysname{} is a ReAct-style agent~\cite{react} % TODO bib
+whose large language model (LLM) alternates a free-text \emph{Thought} with one \emph{Action}, and receives an
+\emph{Observation} from the environment. The action space has three actions:
+
+\begin{itemize}
+  \item \textbf{Propose}$[e \mid q']$ examines one entity $e$ for a sub-question $q'$ written by the LLM. It selects
+    the slots of $e$ that are relevant to $q'$ and likely to be incomplete, and returns candidate entities for each
+    selected slot, combining observed edges of $\Ginc$ with entities predicted by a link predictor
+    (Section~\ref{sec:method:propose}).
+  \item \textbf{Collect}$[a_1 \mid \dots \mid a_k]$ adds the named entities to the answer set and, for each, every
+    other entity reachable from $e_q$ by the same relation path (Section~\ref{sec:method:collect}).
+  \item \textbf{Finish} stops the episode and returns the answer set.
+\end{itemize}
+
+There is no separate retrieval or navigation action. The LLM chooses the entity of the next Propose inside its
+Thought, from any entity identifier that has appeared in the trajectory so far, including predicted ones. Propose
+is called with exactly one entity per call.
+
+Two design choices separate \sysname{} from agents that add a link predictor to graph exploration. First, the link
+predictor runs on \emph{every} slot that Propose selects, with no trigger that decides whether prediction is needed.
+Because the location of a missing fact is not observable (Section~\ref{sec:method:problem}), any trigger computed
+from $\Ginc$ is a proxy that can only fire where the graph \emph{looks} incomplete. \sysname{} moves the filter from
+the input of the predictor (whether to call it) to its output: a threshold $\theta$ on a calibrated probability
+decides which predicted entities are shown. Second, predicted entities enter the same evidence space as observed
+ones. The agent sees them in the same format and without a label, so it does not need to decide how far to trust a
+prediction; that decision is made by the calibrated threshold.
+
+Algorithm~\ref{alg:agent} summarises one episode.
+
+\begin{algorithm}[t]
+\caption{One episode of \sysname}
+\label{alg:agent}
+\begin{algorithmic}[1]
+\REQUIRE question $q$, topic entity $e_q$, observed graph $\Ginc$, step budget $T_{\max}$
+\STATE $\hat{\mathcal{A}} \gets \emptyset$;\; $\tau \gets (q, e_q)$;\; $\mathrm{prov} \gets \emptyset$
+\FOR{$t = 1$ \TO $T_{\max}$}
+  \STATE $(\text{thought}_t, \text{action}_t) \gets \mathrm{LLM}(\text{prompt}, \tau)$
+  \IF{$\text{action}_t = \textsc{Propose}[e \mid q']$}
+    \STATE $o_t \gets \textsc{Propose}(e, q')$ \COMMENT{Alg.~\ref{alg:propose}; records provenance}
+  \ELSIF{$\text{action}_t = \textsc{Collect}[a_1 \mid \dots \mid a_k]$}
+    \STATE $(F, o_t) \gets \textsc{Collect}(a_1, \dots, a_k)$;\; $\hat{\mathcal{A}} \gets \hat{\mathcal{A}} \cup F$
+      \COMMENT{Alg.~\ref{alg:collect}}
+  \ELSIF{$\text{action}_t = \textsc{Finish}$}
+    \STATE \textbf{break}
+  \ENDIF
+  \STATE append $(\text{thought}_t, \text{action}_t, o_t)$ to $\tau$
+\ENDFOR
+\RETURN $\hat{\mathcal{A}}$
+\end{algorithmic}
+\end{algorithm}
+% src: GoG/GoG.py find_answer loop; empty-R fallback (answer_question_without_kg) described in Sec. 3.6.
+
+\subsection{Probabilistic Propose}
+\label{sec:method:propose}
+
+Propose is computed without the LLM. Given the current entity $e$ and the sub-question $q'$, it estimates a
+distribution $P(s)$ over slots of $e$, a distribution $P(e' \mid s)$ over predicted far ends of each selected slot,
+and marginalises them into a score $P(e')$ per predicted entity. Algorithm~\ref{alg:propose} gives the procedure.
+% src: GoG/prob_propose.py ProbabilisticPropose.propose_question; relation_inference/baseline/pipeline.py
+
+\subsubsection{Candidate slots}
+Three sources propose slots. A Sentence-BERT bi-encoder~\cite{sbert} (\texttt{all-MiniLM-L6-v2}, used without
+fine-tuning) % TODO bib: Reimers & Gurevych, EMNLP 2019
+embeds $q'$ and every relation label, and its top-$k_b$ relations by cosine similarity contribute both of their
+directions. Wikidata5M relations are embedded by their first English alias.
+% src: GoG/kg_interface.py (embed_model, create_rel_emb); gnn_config.py rel_label_path for wikidata5m. The relation
+prior (below) contributes its top-$k_p$ slots. Every slot present at $e$ is also a candidate. The candidate set
+$\mathcal{C}(e, q')$ is the union of the three.
+
+\subsubsection{Relation prior}
+The relation prior $\pi(s \mid \mathbf{x}_e)$ estimates which slot of $e$ is missing an edge, from the relation-count
+profile $\mathbf{x}_e \in \mathbb{N}^{2|\mathcal{R}|}$ of $e$ in $\Ginc$ (the number of edges of each slot). It does
+not see the question. The model is a stack of three residual blocks, each a linear layer of width $2|\mathcal{R}|$
+followed by ReLU and dropout, whose output is read as logits over slots.
+
+The prior is trained in two stages.
+\emph{Pretraining} is self-supervised on the observed graph: for every distinct profile and every slot with a
+positive count, we decrement that count by one and train the model to recover the slot. It uses no benchmark label.
+\emph{Fine-tuning} continues from the pretrained weights on the benchmark's training questions, with the profile of
+$e_q$ as input and the slot of each removed edge between $e_q$ and $a^{h}_q$ as target, early-stopping on the
+validation questions. Any sample whose input profile equals the profile of a validation or test topic entity is
+removed from both stages. Section~\ref{sec:results:ablation} compares the fine-tuned prior, the pretrained prior,
+and no prior.
+% src: relation_inference/create_data.ipynb (cells 7-9, 21-22), train_models.ipynb, relation_inference_model.py
+% wikidata5m pretraining uses a degree-matched subset of at most 1M masked rows (cell 22) -> say so in Supplementary.
+
+\subsubsection{Slot distribution}
+Each candidate slot $s = (r, d) \in \mathcal{C}$ receives the score
+\begin{equation}
+  \label{eq:slot-score}
+  g(s) = \log \operatorname{softmax}_{\mathcal{C}}\!\left(\frac{\cos(\mathbf{h}_{q'}, \mathbf{h}_{r})}{T}\right)
+       + \lambda \log \pi(s \mid \mathbf{x}_e)
+       + \gamma\, \mathbb{1}[N_s(e) \neq \emptyset],
+\end{equation}
+where $\mathbf{h}$ are bi-encoder embeddings. The first term measures how relevant the relation is to the
+sub-question and cannot distinguish the two directions of a relation. The second term measures how likely the slot
+is to be incomplete; it is the only term that separates directions by their likelihood of missing an edge. The third
+rewards slots with observed evidence. The slot distribution is
+\begin{equation}
+  \label{eq:p-slot}
+  P(s) = \operatorname{softmax}_{s \in \mathcal{C}}\!\left(\frac{g(s)}{T_{\mathrm{prop}}}\right),
+\end{equation}
+with a temperature $T_{\mathrm{prop}}$ fitted for calibration (Section~\ref{sec:method:calibration}).
+
+Propose selects the smallest prefix $\mathcal{S}$ of slots in descending $P(s)$ whose cumulative probability reaches
+a mass $\tau$, capped at $m$ slots.
+
+\subsubsection{Predicted entities}
+For each $s \in \mathcal{S}$, the link predictor (Section~\ref{sec:method:predict}) scores candidate far ends of
+$e$ in slot $s$. We take its top $n_{\mathrm{pool}}$ candidates after removing those already in $N_s(e)$, so predicted
+and observed candidates never overlap. Over this pool,
+\begin{equation}
+  \label{eq:p-entity-slot}
+  P(e' \mid s) = \operatorname{softmax}_{e' \in \text{pool}}\!\left(\frac{f(e, s, e')}{T_{\mathrm{pred}}}\right),
+\end{equation}
+where $f$ is the predictor's score, and only the top $k$ entities are kept, so the retained mass is below one. The
+probability that $e'$ is the entity the sub-question looks for, marginalised over the selected slots, is
+\begin{equation}
+  \label{eq:p-entity}
+  P(e') = \sum_{s \in \mathcal{S}} P(s)\, P(e' \mid s).
+\end{equation}
+A predicted entity is kept if $P(e') \geq \theta$; the highest-scoring predicted entity is always kept. Each kept
+entity is assigned to the slot that contributes most to its score. Observed far ends $N_s(e)$ are not ranked or
+thresholded: every observed edge of a selected slot is a candidate.
+
+\begin{algorithm}[t]
+\caption{Probabilistic Propose at entity $e$ for sub-question $q'$}
+\label{alg:propose}
+\begin{algorithmic}[1]
+\STATE $\mathcal{C} \gets \mathrm{top}_{k_b}(\text{bi-encoder}) \times \{\out,\inc\} \,\cup\, \mathrm{top}_{k_p}(\pi(\cdot \mid \mathbf{x}_e))
+       \,\cup\, \{s : N_s(e) \neq \emptyset\}$
+\STATE compute $P(s)$ on $\mathcal{C}$ by \eqref{eq:slot-score}--\eqref{eq:p-slot}
+\STATE $\mathcal{S} \gets$ shortest prefix of $\mathcal{C}$ by $P(s)$ with $\sum P(s) \geq \tau$, at most $m$ slots
+\FORALL{$s \in \mathcal{S}$}
+  \STATE $O_s \gets N_s(e)$ \COMMENT{observed}
+  \STATE $\mathrm{pool}_s \gets$ top-$n_{\mathrm{pool}}$ predictions for $(e, s, ?)$ not in $O_s$;\;
+         $P(e' \mid s)$ by \eqref{eq:p-entity-slot}, keep top $k$
+\ENDFOR
+\STATE $P(e') \gets \sum_{s \in \mathcal{S}} P(s) P(e' \mid s)$;\; $K \gets \{e' : P(e') \geq \theta\} \cup \{\arg\max_{e'} P(e')\}$
+\FORALL{$s \in \mathcal{S}$}
+  \STATE $U_s \gets (O_s \cup K_s) \setminus (\text{already shown} \cup \hat{\mathcal{A}})$
+         \COMMENT{$K_s$: kept entities whose top slot is $s$}
+  \STATE draw one representative $u_s$ uniformly from $U_s$; record $\mathrm{prov}(u_s) \gets (e, s)$
+\ENDFOR
+\RETURN Observation listing $(s, u_s, |U_s|)$ for $s \in \mathcal{S}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Observation}
+For each selected slot, the Observation shows the relation, one representative triple, and the number of candidates
+it was drawn from (Fig.~\ref{fig:observation}). % TODO figure: use Example 2 of the prompt
+The candidate pool of a slot merges its observed and kept predicted entities, minus entities already shown for this
+entity and slot and entities already in the answer set. The representative is drawn uniformly at random from the
+pool with a seed fixed by the entity, the slot and the number of previous draws, so runs are reproducible. Calling
+Propose again on the same entity draws a new representative. The Observation shows neither the source of an entity
+(observed or predicted) nor any probability.
+
+Showing one representative instead of the whole pool has two motivations. The pool of a hub entity can contain
+thousands of entities, which would dominate the context; and since Collect recovers the siblings of a collected
+entity (Section~\ref{sec:method:collect}), the agent needs one member of a group to act on the whole group.
+% src: GoG/GoG_env_tools.py prob_propose_action (representative_only branch), _draw_representative;
+%      GoG/GoG_env_utils.py render_representative.
+
+\subsection{Predict: Scalable Link Prediction}
+\label{sec:method:predict}
+
+\subsubsection{Link predictor}
+We use the One-Shot-Subgraph link predictor~\cite{zhou2024oneshot} % TODO bib: Zhou et al., ICLR 2024
+without modification of its model. For a query $(e, r, ?)$ it first samples a query-dependent subgraph around $e$
+using personalised PageRank (PPR) from $e$, then runs a GNN on that subgraph and scores every entity in it as the
+tail. Queries in the incoming direction use inverse relations. We keep the model architecture and change only how
+the subgraph is sampled.
+
+We train one predictor per knowledge graph on the benchmark's own split. The background graph is $\Ginc$. The
+training queries are the removed edges $(e_q, r, a^{h}_q)$ of the training questions, and the validation queries,
+used for model selection, are those of the validation questions; a query whose triple also appears among the
+validation or test queries is removed from training. The predictor is therefore trained to recover exactly the kind
+of fact that $\Ginc$ lacks, from $\Ginc$ alone.\footnote{De-duplication compares whole triples, so for 25 of 198
+Family and 20 of 540 FB15k-237 test questions the removed edge in the reverse direction, from the hard answer to the
+topic entity, is a training query. Excluding these questions changes the Hits@Hard of \sysname{} from 0.687 to 0.676
+on Family and from 0.704 to 0.710 on FB15k-237, and leaves the direction and significance of every ablation result
+unchanged.}
+% TODO bib/numbers: training hyperparameters of One-Shot-Subgraph (epochs, lr) -> Supplementary.
+% src: notebooks/convert_brink_2_link_pred.ipynb -> data_for_LP/id_processed/<ds>/{train,valid,test,facts}_brink.txt.
+%      Queries are taken only from questions with exactly one removed edge in direction q -> answer.
+%      Checked 2026-12-08: every train_brink triple is a removed q-hard edge of a training question
+%      (family 1051, fb15k 3430); valid/test files are the q -> hard edges of val/test questions (165/154, 482/497).
+% DECIDED 2026-12-08: no retraining; footnote above. Numbers: scripts/gnn_leak/leak_sensitivity.py
+%      (results/gnn_leak_sensitivity.json). TODO: run the same count on Wikidata5M (server) and add it to the
+%      footnote, or say there it was not checked.
+% Minor: facts_brink.txt lacks the first row of G_inc (read as a header), 1 edge of 15,785 / 198,183; inference uses
+%      the full G_inc through KGInterface.
+% GNN depth (checked 2026-12-08 in model_state_dict): Family 5, FB15k-237 8, Wikidata5M 5 layers. The FB15k-237
+%      file is named "layer_5" but holds 8 layers; gnn_config.py (n_layer: 8) is correct, and all runs used it.
+
+\subsubsection{Local-push subgraph sampling}
+The original sampler computes a dense PPR vector by power iteration and keeps a fixed fraction of all entities (10\%
+in the released configuration) as the subgraph. It reads PPR scores from a cache that must be filled in advance for
+every entity that may be queried. An agent can call Predict at any entity it reaches, so the whole cache is needed;
+for Wikidata5M, a dense cache would hold $|\mathcal{E}|^2$ scores, about 84\,TB in single precision.
+
+We replace this step with the local push algorithm of Andersen et al.~\cite{andersen2006local}. % TODO bib
+It computes an approximate PPR vector by pushing residual mass from $e$ to its neighbours until every residual is
+below $\varepsilon$ times the node's degree, so it touches only the neighbourhood that carries PPR mass. The
+subgraph keeps the $N_{\max}$ entities with the highest approximate PPR (always including $e$) and the edges of
+$\Ginc$ among them; if there are more than $M_{\max}$ edges, it keeps those with the largest sum of their endpoints'
+PPR scores. PPR vectors are computed when an entity is first queried and cached in compact form, keyed by the push
+parameters and a fingerprint of the graph.
+
+Local push removes the precomputation over all entities and bounds the subgraph size independently of the graph.
+It does not make a single query cheaper: on FB15k-237 a query with a warm cache takes longer than with the original
+sampler (Section~\ref{sec:results:efficiency}). The two samplers give the same prediction quality
+(Section~\ref{sec:results:efficiency}).
+% src: one_shot_subgraph/PPR_sampler.py _local_push_compute, _sample_local_subgraph; thesis/experiments.md "Sampler local push so với PPR matrix".
+
+\subsubsection{Existence filtering}
+For a query on slot $s$ at $e$, entities already in $N_s(e)$ are removed from the predictor's ranking before the
+top-$n_{\mathrm{pool}}$ cut. Predictions therefore only propose facts that are not already observed.
+
+\subsubsection{Why Predict runs on every selected slot}
+A natural alternative is to call the predictor only where a slot looks incomplete, for instance where $e$ has no
+edge of the selected slot. This trigger cannot fire on a slot that is present but incomplete, which is the common
+case in BRINK: the slot of the removed edge still has an edge at $e_q$ in 165/198 Family and 391/540 FB15k-237 test
+questions. A structural trigger is therefore capped at the remaining 17\% and 28\% of questions at the first hop. A
+trigger based on the probability that a slot is incomplete is the relation prior, which \sysname{} already uses to
+select slots. We evaluate the empty-slot trigger as an ablation (Section~\ref{sec:results:ablation}).
+% TODO: decide whether this paragraph stays here or moves to Discussion (it uses test-set counts).
+
+\subsection{Collect with Prediction}
+\label{sec:method:collect}
+
+Propose shows one representative per slot, and the agent often reaches an answer through a single member of a larger
+group. Collect therefore adds not only the entity the agent names but every entity that satisfies the same relation
+path from the topic entity. Algorithm~\ref{alg:collect} gives the procedure.
+
+\paragraph{Provenance}
+Whenever Propose shows an entity $u$ as the representative of slot $s$ at entity $e$, the environment records
+$\mathrm{prov}(u) = (e, s)$, unless $u$ already has a record or is the topic entity. The first record wins, so the
+path that produced an entity is well defined. Provenance is recorded for observed and predicted entities alike.
+
+\paragraph{Path replay}
+To collect $a$, Collect follows provenance from $a$ back to the topic entity and keeps only the sequence of slots
+$(s_1, \dots, s_L)$, discarding the intermediate entities. It then replays this path from $e_q$ over the whole
+frontier. Each frontier entity carries a path confidence, starting at $1$ for $e_q$. At hop $\ell$, every frontier
+entity $v$ with confidence $c_v$ contributes its observed neighbours $N_{s_\ell}(v)$ with confidence $c_v$, and its
+top-$k$ predicted neighbours $e'$ with confidence $c_v \cdot P(e' \mid s_\ell)$. A predicted arrival is kept only if
+its confidence is at least $\theta$, the same threshold as Propose; an entity reached several ways keeps its highest
+confidence. The factor $P(s)$ is omitted during replay, because the path is fixed by what the agent collected.
+
+If a hop produces an empty frontier, the replay fails and Collect adds $a$ alone. If the replay succeeds but $a$
+itself is not in the final frontier, which happens when $a$ was predicted and its edge is missing while other edges of
+the same slot exist, Collect adds $a$ together with the frontier. Entities that trace to the same path share one
+replay.
+
+\begin{algorithm}[t]
+\caption{Collect with prediction for an entity $a$}
+\label{alg:collect}
+\begin{algorithmic}[1]
+\STATE $(s_1, \dots, s_L) \gets$ slot path from $e_q$ to $a$ by following $\mathrm{prov}$
+\STATE $F \gets \{e_q \mapsto 1\}$
+\FOR{$\ell = 1$ \TO $L$}
+  \STATE $F' \gets \emptyset$
+  \FORALL{$(v \mapsto c_v) \in F$}
+    \FORALL{$e' \in N_{s_\ell}(v)$} \STATE $F'[e'] \gets \max(F'[e'], c_v)$ \ENDFOR
+    \FORALL{$e' \in$ top-$k$ predictions of $(v, s_\ell)$ with $c_v P(e' \mid s_\ell) \geq \theta$}
+      \STATE $F'[e'] \gets \max(F'[e'], c_v P(e' \mid s_\ell))$
+    \ENDFOR
+  \ENDFOR
+  \IF{$F' = \emptyset$} \RETURN $\{a\}$ \ENDIF
+  \STATE $F \gets F'$
+\ENDFOR
+\RETURN $\mathrm{keys}(F) \cup \{a\}$
+\end{algorithmic}
+\end{algorithm}
+% src: GoG/GoG_env_tools.py _collect_one, _replay_path, _collect_predict; GoG/GoG_env_utils.py trace_path, replay_path.
+% Main config: no hop limit, no frontier cap (collect_fanout_max_hops = collect_fanout_max_entities = 0).
+
+\paragraph{Observation}
+The Collect Observation repeats the entities the agent named and reports only the \emph{number} of further entities
+added. The added entities are not listed, because the agent chooses its next entity from identifiers that appear in
+the trajectory; listing a large frontier would flood the context and turn every member into a candidate for further
+exploration.
+
+\subsection{Finish and Prompting}
+\label{sec:method:finish}
+
+Finish ends the episode; the prediction $\hat{\mathcal{A}}_q$ is the union of all collected entities. If the agent
+names entities in Finish, they are added as well. If the step budget $T_{\max}$ is exhausted, the episode ends as if
+Finish had been called. If the answer set is empty at the end of the episode, the LLM is asked to answer the question
+from the trajectory in a single call.
+% src: GoG/GoG.py lines 233-243 (Finish[...] args), 294-301 (fallback). Check how often the fallback fires per run
+%      before deciding whether to report it in Results.
+
+The prompt describes the three actions, the triple notation with masked entities, and three worked examples; it is
+reproduced in the supplementary material. It contains no rule about predicted entities, since the agent cannot tell
+them apart from observed ones. The first action must be a Propose on the topic entity.
+% src: GoG/prompts_v4/examples_representative.
+
+\subsection{Calibration}
+\label{sec:method:calibration}
+
+The threshold $\theta$ and the mass $\tau$ act on probabilities, so the two softmax temperatures are fitted to make
+those probabilities calibrated. $T_{\mathrm{pred}}$ minimises the negative log-likelihood of the hard answer under
+\eqref{eq:p-entity-slot} for the gold slot, over validation questions whose hard answer is in the predictor's pool.
+$T_{\mathrm{prop}}$ minimises the negative log-likelihood of the gold slot under \eqref{eq:p-slot}, over validation
+questions whose gold slot is in $\mathcal{C}$. Each temperature is the minimiser on a log-spaced grid, refined around
+the coarse minimum. $T_{\mathrm{prop}}$ is fitted separately for each prior variant, and both temperatures separately
+for each sampler. For fitting, the gold slot of a question is its removed edge in the direction $e_q \to a^{h}_q$, and
+questions without exactly one such edge are skipped; evaluation uses both directions
+(Section~\ref{sec:method:setup}).
+% src: relation_inference/baseline/calibration.py (gold_slot, fit_temperature). Reliability diagrams/ECE: TODO (thesis/experiments.md "Calibration").
+
+% ---------------------------------------------------------------------
+\subsection{Experimental Setup}
+\label{sec:method:setup}
+% If the advisor wants a separate "Experimental Setup" section, move this subsection between Methods and Results.
+
+\subsubsection{Datasets}
+We use the three knowledge graphs of BRINK (Table~\ref{tab:datasets}). Family and FB15k-237 are evaluated on their
+full test sets. Wikidata5M has 3{,}464 test questions; because each run needs about one hour on a machine with
+62\,GB of RAM, we evaluate on a fixed random subset of 500 test questions and report bootstrap confidence intervals
+for the subsampling error. % TODO: cite docs/wikidata5m_test_subsets.md procedure (seed, stratification) in Supplementary.
+No question is filtered and no gold answer is modified.
+
+\begin{table}[t]
+\caption{Knowledge graphs and question sets.}
+\label{tab:datasets}
+\centering
+\begin{tabular}{lrrrrrr}
+\toprule
+ & $|\mathcal{E}|$ & $|\mathcal{R}|$ & $|\Ginc|$ & $|\mathcal{M}|$ & train / val & test \\
+\midrule
+Family     & 3{,}007     & 12  & 15{,}785    & 1{,}830 & 1{,}749 / 218 & 198 \\
+FB15k-237  & 14{,}541    & 237 & 198{,}183   & 5{,}904 & 4{,}374 / 535 & 540 \\
+Wikidata5M & 4.59M       & 822 & 20.5M       & TODO    & TODO          & 500 of 3{,}464 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% |M| = |set(complete) - set(incomplete)|, verified 2026-12-08 (no duplicates, G_inc subset of G*).
+
+\subsubsection{Metrics}
+Let $G_q = \mathcal{A}_q \cup \{a^{h}_q\}$ and $O_q = \hat{\mathcal{A}}_q \cap G_q$. We report
+\begin{align}
+  \text{Hits@Any} &= \mathbb{1}[O_q \neq \emptyset], &
+  \text{Hits@Hard} &= \mathbb{1}[a^{h}_q \in \hat{\mathcal{A}}_q], \\
+  \text{Precision} &= |O_q| / |\hat{\mathcal{A}}_q|, &
+  \text{Recall} &= |O_q| / |G_q|,
+\end{align}
+and F1, each averaged over all questions; a question with an empty prediction scores zero on every metric.
+Hits@Hard is the primary metric, since it measures whether the system recovers the answer behind the missing fact.
+% src: evaluation.py
+
+For the evaluation of Propose alone, a slot $(r, d)$ at $e_q$ is correct if it corresponds to a removed edge between
+$e_q$ and $a^{h}_q$, in either direction. We report $\mathrm{rd@1}$ (the slot with the highest $P(s)$ is correct), the
+rate at which $\mathcal{S}$ contains a correct slot, and the rate at which $a^{h}_q$ is among the kept predicted
+entities. Propose is evaluated at $e_q$ because BRINK places the missing fact at the first hop; this is a condition
+of the measurement, not of how the agent operates.
+
+\subsubsection{Baselines}
+We compare with StructGPT~\cite{structgpt}, ToG~\cite{tog}, PoG~\cite{pog}, GoG~\cite{gog} and
+GR-Agent~\cite{gragent}. % TODO bib (all five); TODO: configuration of each (LLM, width/depth, prompts)
+All baselines use the same LLM as \sysname{}. % TODO verify for every baseline
+StructGPT, ToG and PoG are reported on Family and FB15k-237 only. % TODO wd5m column ("—") once GoG/GR-Agent runs finish
+
+\subsubsection{Ablations}
+All ablations change one component of the main configuration.
+\begin{itemize}
+  \item \emph{Prediction policy.} Always (main): the predictor runs on every selected slot. Trigger: it runs only on
+    selected slots with no edge at the current entity, in both Propose and Collect. Off: it never runs, and Collect
+    replays observed edges only. Slot selection is identical in the three variants.
+  \item \emph{Prediction in Collect.} Collect replays observed edges only; Propose is unchanged.
+  \item \emph{Relation prior.} Fine-tuned (main), pretrained only, and none ($\lambda = 0$, $k_p = 0$). Each variant
+    has its own $T_{\mathrm{prop}}$.
+\end{itemize}
+% TODO: Collect fan-out ablation, θ sweep (thesis/experiments.md) once run.
+
+\subsubsection{Implementation details}
+The LLM is gpt-4o-mini with temperature 0. Table~\ref{tab:hparams} lists the hyperparameters, which are shared
+across datasets except the sampler budget. $T_{\mathrm{prop}}$ and $T_{\mathrm{pred}}$ are fitted on the validation
+questions of each dataset. % TODO: GPU / RAM of the machines (local 4 GB GPU; vast.ai for Wikidata5M)
+
+\begin{table}[t]
+\caption{Hyperparameters of the main configuration.}
+\label{tab:hparams}
+\centering
+\begin{tabular}{llr}
+\toprule
+Component & Symbol & Value \\
+\midrule
+Agent           & step budget $T_{\max}$                     & 6 \\
+Candidate slots & bi-encoder / prior top-$k$ ($k_b$, $k_p$)  & 3 / 3 \\
+Slot score      & $T$, $\lambda$, $\gamma$                   & 0.02, 1, 2 \\
+Slot selection  & mass $\tau$, cap $m$                       & 0.95, 3 \\
+Prediction      & pool $n_{\mathrm{pool}}$, kept $k$, $\theta$ & 200, 3, 0.1 \\
+Calibration     & $T_{\mathrm{prop}}$ (Fam / FB / WD)        & 2.09 / 2.06 / 1.31 \\
+                & $T_{\mathrm{pred}}$ (Fam / FB / WD)        & 1.43 / 1.34 / 1.19 \\
+Link predictor  & GNN layers (Fam / FB / WD)                 & 5 / 8 / 5 \\
+Local push      & teleport $\alpha$                          & 0.85 \\
+                & $\varepsilon$ (Fam / FB / WD)              & $10^{-7}$ / $10^{-8}$ / $10^{-6}$ \\
+                & $N_{\max}$ (Fam / FB / WD)                 & 1024 / 1454 / 1024 \\
+                & $M_{\max}$ (Fam / FB / WD)                 & 10k / 30k / 10k \\
+\bottomrule
+\end{tabular}
+\end{table}
+% src: GoG/GoG.py argparse defaults; GoG/prob_propose.py (BASELINE_CFG, MASS, THETA, PREDICT_POOL);
+%      gnn_config.py; results/calibration_results/*_finetune_localpush.pkl (fitted values).
+
+\subsubsection{Statistical testing}
+Each configuration is run once, as in prior work on LLM agents for KGQA. Comparisons between two systems are paired
+by question: we use the exact McNemar test for Hits@Any and Hits@Hard, the Wilcoxon signed-rank test for F1, and
+paired bootstrap confidence intervals (10{,}000 resamples) for differences. Within an ablation family we correct
+$p$-values with the Holm method. The McNemar test remains valid under run-to-run variation of the LLM, because if two
+configurations were equivalent, the questions on which they disagree would split symmetrically.
+
+\subsubsection{Cost measurement}
+For every question we record the number of LLM calls, input and output tokens, the number of predictor calls, and the
+wall time of each module. Predictor calls are counted as cache misses of a per-entity-slot cache shared across
+questions, so they depend on question order; we report medians alongside means because a few questions with long
+Collect replays dominate the mean.

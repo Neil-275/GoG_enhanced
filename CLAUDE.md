@@ -47,6 +47,8 @@ question -> LLM Thought/Action loop (up to --max_steps)
 | The action space, Propose, Predict, or Observation format | [docs/New_agent_framework_instruction.md](docs/New_agent_framework_instruction.md) |
 | `collect_action`, `_collect_one`, `_trace_path`, `_record_provenance`, the Collect branch in `GoG.py` | [docs/Collect_fanout_instruction.md](docs/Collect_fanout_instruction.md) (decisions D1-D5 and invariants are settled) |
 | `relation_inference/` model, data, or interface | [docs/relation_inference.md](docs/relation_inference.md) (written around `family`; code has moved past it) |
+| Writing or editing the paper (`thesis/paper/`), or stating a claim about it | thesis/outline.md (claims and their wording), thesis/conventions.md (writing rules) |
+| Planning, running or reporting an experiment, or quoting any number for the paper | thesis/experiments.md (protocol, runs, results) |
 
 ### Scope boundaries
 
@@ -70,9 +72,11 @@ requirement before `Collect`, or batched multi-entity Propose.
 - In labelled mode (no `--representative_only`), the `prompts_v4/examples` Evidence Policy can make the agent discard
   correct top GNN predictions (open as of 2026-09-14), so a "GNN adds little" result there may come from prompt
   wording. The main config is unaffected.
-- Propose evaluation gold is the single dropped `q_entity -> hard_answer` edge, always outgoing, per the benchmark.
-  `run_baseline.py`'s oracle differs: it unions dropped edges in both directions.
+- Propose evaluation counts a slot correct if it matches a dropped edge between `q_entity` and the hard answer in
+  either direction, on all test questions (`pipeline.Question.oracle`, the `gold_any_direction` block of
+  `eval_prob_propose`). Calibration still fits on the single outgoing dropped edge (`calibration.gold_slot`).
 - `evaluation.py` is the canonical evaluator (Hits@Any, Hits@Hard, Precision, Recall, F1, `HHR = Hits@Hard / Hits@Any`).
+- `results/deprecated/` holds runs superseded for the paper; its README says why.
 
 ### Status (2026-11-08)
 
@@ -81,7 +85,7 @@ requirement before `Collect`, or batched multi-entity Propose.
   commented out and the `llm` one (`propose_action`) is live, so `--propose_mode llm` runs write every question with
   `prediction: None` plus an `error`, without stopping the run. Comment it out before an `llm` agent run and check the
   `error` field of results. `propose_action` has a second live test `return candidates` inside its relation loop, so
-  remove both before an `llm` run (see `thesis/decisions.md`, "So sánh Propose `llm` với `prob`").
+  remove both before an `llm` run (see `thesis/experiments.md`, "Propose `llm` so với `prob`").
 - **Prompt by flag.** `--representative_only` (the main config) selects `prompts_v4/examples_representative`, which
   pools observed and predicted candidates into one unlabelled representative; the "corroborate predicted" Evidence
   Policy exists only in the labelled-mode `examples` files.
@@ -164,7 +168,12 @@ python -m relation_inference.baseline.eval_prob_propose --dataset family        
 
 ## Conventions
 
+- File notes: [docs/file_notes.md](docs/file_notes.md) holds a one-line note per file already read. Check it before
+  opening a file; after reading a file it lacks, add that file's line in the same turn.
 - Prove a bug claim by running the code, then report the output.
+- Spawn a sub-agent only when the user asks for one.
+- Commit only after the user agrees to the commit.
+- Run `nvidia-smi` before starting any GPU job, and start it only when the GPU is free.
 - Edit live code under `GoG/` and `one_shot_subgraph/`. `exp_run/` and `*.zip` are frozen experiment snapshots.
 - `offline_evaluation.py` is legacy. Root-level scripts and notebooks are independent one-offs, so read each docstring.
 - Vietnamese READMEs (`GoG/README.md`, `data_for_LP/README.md`, `brink_dataset/*/README.md`) hold setup details for

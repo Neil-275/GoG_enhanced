@@ -3,7 +3,7 @@
 Hits come from evaluation.py's own PredictionEntry (load_predictions / evaluate on the postprocessed .json
 files), paired by question id. McNemar = two-sided binomial test on the discordant pairs. Cost columns are
 means over questions from the `cost` field of the .jsonl ("-" for runs recorded before cost existed).
-Results are in thesis/decisions.md, "Kết quả bảng ba dòng".
+Results are in thesis/experiments.md, "Predict tắt, theo trigger, luôn chạy".
 
 Run from the repo root: C:/Users/MTBH/anaconda3/envs/hybkgqa/python.exe scripts/predict_ablation/mcnemar_predict.py
 """
