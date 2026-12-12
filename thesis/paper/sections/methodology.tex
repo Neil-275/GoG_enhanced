@@ -374,8 +374,17 @@ questions without exactly one such edge are skipped; evaluation uses both direct
 \subsubsection{Datasets}
 We use the three knowledge graphs of BRINK (Table~\ref{tab:datasets}). Family and FB15k-237 are evaluated on their
 full test sets. Wikidata5M has 3{,}464 test questions; because each run needs about one hour on a machine with
-62\,GB of RAM, we evaluate on a fixed random subset of 500 test questions and report bootstrap confidence intervals
-for the subsampling error. % TODO: cite docs/wikidata5m_test_subsets.md procedure (seed, stratification) in Supplementary.
+62\,GB of RAM, we evaluate on a fixed subset of 500 test questions. The subset is drawn by systematic sampling over
+the test set ordered by target relation, rule, question direction and topic-entity degree, which allocates questions
+to these strata in proportion to their size (it is nested in a 1{,}000-question subset drawn the same way, so the
+evaluation can later be extended); it was fixed before any result was seen. We report 95\% confidence
+intervals for the subsampling error with the standard error of a proportion (Hits@Any, Hits@Hard) or of a mean
+(precision, recall, F1), each with the finite population correction $(N-n)/(N-1)$ for $N = 3{,}464$ and $n = 500$, and
+with a bootstrap over questions for HHR, a ratio of two means. These formulas assume simple random sampling; the
+implicit stratification can only reduce the variance, so the intervals are conservative.
+% src: create_smoke_subset.py (sample_systematic; seed 42; test_subset_500 is drawn from test_subset_1000);
+%      docs/wikidata5m_test_subsets.md sections 2-3 (formulas, TV distances). No script computes these CIs yet.
+% TODO: Supplementary: sampling procedure, seed, nesting, representativeness (TV distance per stratum feature).
 No question is filtered and no gold answer is modified.
 
 \begin{table}[t]
@@ -462,11 +471,13 @@ Local push      & teleport $\alpha$                          & 0.85 \\
 %      gnn_config.py; results/calibration_results/*_finetune_localpush.pkl (fitted values).
 
 \subsubsection{Statistical testing}
-Each configuration is run once, as in prior work on LLM agents for KGQA. Comparisons between two systems are paired
-by question: we use the exact McNemar test for Hits@Any and Hits@Hard, the Wilcoxon signed-rank test for F1, and
-paired bootstrap confidence intervals (10{,}000 resamples) for differences. Within an ablation family we correct
-$p$-values with the Holm method. The McNemar test remains valid under run-to-run variation of the LLM, because if two
-configurations were equivalent, the questions on which they disagree would split symmetrically.
+Each configuration is run once, as in prior work on LLM agents for KGQA. Each ablation is compared with the main
+configuration on the same questions with the exact McNemar test for Hits@Any and Hits@Hard. The test remains valid
+under run-to-run variation of the LLM, because if two configurations were equivalent, the questions on which they
+disagree would split symmetrically. The comparison with baselines reports aggregate scores, as prior work does; on
+Wikidata5M these carry the subsampling confidence intervals described above.
+% src: thesis/experiments.md "Kiểm định thống kê" (decisions 2026-12-09: no Wilcoxon/bootstrap/Holm in the paper;
+%      2026-12-12: McNemar only for internal comparisons).
 
 \subsubsection{Cost measurement}
 For every question we record the number of LLM calls, input and output tokens, the number of predictor calls, and the

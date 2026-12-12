@@ -9,7 +9,7 @@ chốt. Bản trước khi tách (2026-12-09) gộp cả dàn ý và quy ước;
 | Thí nghiệm | Trạng thái | Mục |
 |---|---|---|
 | So sánh chính với baseline | đang chạy | [link](#exp-main) |
-| Predict tắt, theo trigger, luôn chạy | xong | [link](#exp-predict) |
+| Predict tắt, theo trigger, luôn chạy | xong (còn phép đo nhiễu của Predict) | [link](#exp-predict) |
 | Predict trong Collect (`--collect_predict`) | xong | [link](#exp-collect-predict) |
 | Relation prior ba tầng | xong | [link](#exp-prior) |
 | Đánh giá module Propose xác suất | xong (wikidata5m chưa quyết) | [link](#exp-propose-module) |
@@ -104,14 +104,27 @@ wikidata5m rồi thêm vào chú thích, hoặc ghi là chưa kiểm tra.
 **Chốt 2026-11-18.** Không chạy lặp để đo độ dao động giữa các lần chạy (các paper cùng dòng như ToG, PoG, GoG báo cáo
 một lần chạy; nếu reviewer hỏi thì chạy bổ sung khi revision). Giữ:
 - CI95 cho wikidata5m: đây là sai số do lấy tập con (500 trên 3464 câu), theo `docs/wikidata5m_test_subsets.md`.
-- McNemar ghép cặp cho Hits@Any và Hits@Hard: hệ thống mới so với GoG và GR-Agent ở bảng chính, và so với cấu hình chính
-  ở các ablation. StructGPT, ToG, PoG chỉ báo cáo số tổng.
+  Cách tính (chốt 2026-12-12): công thức giải tích có FPC cho Hits@Any, Hits@Hard (tỉ lệ) và Precision, Recall, F1
+  (trung bình); bootstrap theo câu chỉ cho HHR. Bị loại: bootstrap cho mọi metric (bỏ mất FPC, không khớp lập luận
+  của tài liệu trên). Paper mô tả tập con là lấy mẫu systematic có phân tầng ngầm, không gọi là "random subset".
+  Chưa có script tính các CI này.
+- McNemar ghép cặp cho Hits@Any và Hits@Hard, chỉ cho so sánh nội bộ: các ablation so với cấu hình chính. Bảng chính so
+  với baseline chỉ báo số tổng (đổi 2026-12-12, xem bên dưới).
 
 **Mức kiểm định cho paper (chốt 2026-12-09).** Giữ quyết định 2026-11-18: McNemar ghép cặp cho Hits@Any và Hits@Hard
-(bảng chính, ablation), CI95 cho Wikidata5M vì là tập con. Không thêm Wilcoxon, bootstrap hay Holm vào paper. Claim chênh
+(chỉ so sánh nội bộ, từ 2026-12-12), CI95 cho Wikidata5M vì là tập con. Không thêm Wilcoxon, bootstrap hay Holm vào paper. Claim chênh
 lệch nhỏ hoặc "không khác biệt" viết ở dạng mô tả, kèm p McNemar. Kiểm định thêm đã tính cho ablation prior (bootstrap,
 Wilcoxon, Holm, ở mục [Relation prior ba tầng](#exp-prior)) giữ trong file này làm cơ sở câu chữ, chỉ đưa supplementary
 nếu reviewer hỏi. Lý do: các paper cùng dòng (ToG, PoG, GoG) chỉ báo số tổng một lần chạy.
+
+**McNemar chỉ cho so sánh nội bộ (chốt 2026-12-12).** Câu hỏi: có làm McNemar giữa hệ thống mới và các baseline (GoG,
+GR-Agent) ở bảng chính không. Chọn: không; bảng chính báo số tổng của mọi hệ thống, McNemar chỉ dùng cho ablation so với
+cấu hình chính; CI95 của wikidata5m giữ nguyên vì là sai số do lấy tập con. Bị loại: McNemar với GoG và GR-Agent (quyết
+định 2026-11-18). Lý do: (1) các paper cùng dòng không kiểm định so với baseline; (2) chưa có dự đoán từng câu đủ cả ba
+dataset (`results/gr_agent/` chỉ có family, file GoG nằm ngoài repo); (3) khoảng cách Hits@Hard với baseline lớn hơn
+nhiều so với các chênh lệch cần kiểm định trong ablation (số ở [So sánh chính](#exp-main)); (4) baseline chạy trong điều
+kiện khác (code gốc, GoG bỏ 38 câu fb15k), nên phép ghép cặp cần nhiều giải thích. Nếu reviewer hỏi và lấy được dự đoán
+từng câu thì làm bổ sung.
 
 Giới hạn chung: mỗi cấu hình một run. McNemar vẫn hợp lệ với tính ngẫu nhiên của LLM giữa các lần chạy, vì nếu hai cấu
 hình thực chất như nhau thì số câu lệch hai phía đối xứng. Đơn vị lấy mẫu là câu hỏi, nên kết luận áp cho tập test này.
@@ -146,15 +159,36 @@ Luận điểm kiểm tra: hệ thống mới tốt hơn các agent KGQA đã c�
 và 4).
 
 Quyết định:
-- **Baseline (chốt 2026-11-18).** Số của StructGPT, ToG, PoG, GR-Agent và GoG trong bản thảo là kết quả thật do tác giả
-  tự đo trên family và fb15k_237. Paper dùng lại chúng làm kết quả tự đo, không trích dẫn bản thảo.
-- **Wikidata5m (chốt 2026-11-18).** Chạy GoG và GR-Agent trên `test_subset_500` (tác giả đang chạy). Ô của StructGPT,
-  ToG, PoG ở cột này ghi "—". So sánh ghép cặp (McNemar) theo mục 3.2 của `docs/wikidata5m_test_subsets.md`.
+- **Baseline (chốt 2026-11-18, sửa 2026-12-12).** Số của StructGPT, ToG, PoG trong bản thảo là kết quả thật do tác giả
+  tự đo trên family và fb15k_237; paper dùng lại chúng làm kết quả tự đo, không trích dẫn bản thảo. GoG và GR-Agent
+  dùng số các lần chạy lại (hai bảng dưới) trên cả ba dataset, thay cho số bản thảo. Lý do: GoG chạy lại trên fb15k_237
+  lệch bản thảo (bản thảo 0.66 / 0.14 / 0.31 cho Hits@Any / Hits@Hard / F1); GR-Agent chạy lại khớp bản thảo.
+- **Wikidata5m (chốt 2026-11-18).** Chạy GoG và GR-Agent trên `test_subset_500` (xong, số ở dưới). Ô của StructGPT,
+  ToG, PoG ở cột này ghi "—". Báo số tổng kèm CI95 theo `docs/wikidata5m_test_subsets.md`; không McNemar với baseline
+  ([Kiểm định thống kê](#proto-stats), 2026-12-12).
+
+Kết quả GoG (chạy 2026-12-09, gpt-4o-mini, dữ liệu `brink_dataset` giống bản local; file kết quả lưu ngoài repo này):
+
+| Dataset | Số câu có kết quả | Hits@Any | Hits@Hard | HHR | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|
+| family | 198/198 | 0.611 | 0.126 | 0.207 | 0.547 | 0.304 | 0.374 |
+| fb15k_237 | 502/540 | 0.731 | 0.165 | 0.226 | 0.663 | 0.316 | 0.361 |
+| wikidata5m (`test_subset_500`) | 500/500 | 0.474 | 0.210 | 0.443 | 0.462 | 0.294 | 0.326 |
+
+- fb15k_237 thiếu 38 câu vì prompt dài từ 4096 token trở lên nên code GoG gốc bỏ qua. Tính 38 câu đó là sai trên 540
+  câu: Hits@Any = 0.680, Hits@Hard = 0.154, F1 = 0.336.
+
+Kết quả GR-Agent (người dùng gửi 2026-12-11, trên KG incomplete):
+
+| Dataset | Số câu | Hits@Any | Hits@Hard | HHR | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|
+| family | 198 | 0.576 | 0.177 | 0.307 | 0.354 | 0.324 | 0.302 |
+| fb15k_237 | 540 | 0.830 | 0.306 | 0.368 | 0.657 | 0.587 | 0.554 |
+| wikidata5m (`test_subset_500`) | 500 | 0.684 | 0.470 | 0.687 | 0.577 | 0.582 | 0.545 |
 
 Còn làm:
-- Kiểm tra có dự đoán từng câu của GoG và GR-Agent để làm McNemar (`results/gr_agent/` hiện chỉ có family). GoG và
-  GR-Agent trên wikidata5m `test_subset_500`: người dùng đang chạy.
-- McNemar (bảng chính) và CI95 cho wikidata5m.
+- Chọn số GoG fb15k_237 cho bảng chính: 502 câu có kết quả hay 540 câu (38 câu bỏ qua tính là sai).
+- CI95 cho wikidata5m.
 
 <a id="exp-predict"></a>
 ### Predict tắt, theo trigger, luôn chạy [xong]
@@ -516,8 +550,8 @@ QA của pipeline không agent (phụ lục):
 - Ý nghĩa: semantic chọn relation (không phân biệt hướng); prior chọn hướng và slot có khả năng bị xóa cạnh, là thành
   phần duy nhất đúng ở nhóm absent; γ phục vụ bằng chứng observed (đáp án dễ), không phục vụ tìm chỗ khuyết. Giữ γ = 2
   trong cấu hình chính.
-- Lệch gold: `calibration.gold_slot` chỉ lấy cạnh drop `q → hard` (outgoing, duy nhất), nên bỏ qua khoảng 18% câu
-  family có cạnh drop theo chiều `hard → q`. Ảnh hưởng `T_propose` của mọi file calibration hiện có.
+- Lệch gold: `calibration.gold_slot` chỉ lấy cạnh drop `q → hard` (outgoing, duy nhất), nên bỏ qua các câu chỉ có cạnh drop theo
+  chiều `hard → q`: family 39/218 câu val (18%), 42/198 câu test (21%; đếm lại 2026-12-11). Ảnh hưởng `T_propose` của mọi file calibration hiện có.
 
 Chưa quyết: wikidata5m trên `test_subset_500` (cần máy thuê) và phân tích chia nhóm (số slot có mặt tại `q_entity`,
 quan hệ có cạnh ngược; family không tách được vế "cặp nghịch" vì cả 12 quan hệ đều có khoảng 62% cạnh kèm cạnh ngược;
