@@ -1039,9 +1039,12 @@ class KGEnv:
         Replays `entity`'s relation-type path from its root, fanning out across
         the whole frontier at every hop rather than following the specific
         intermediates that produced `entity`. Any replay failure falls back to
-        collecting `entity` alone.
+        collecting `entity` alone. Under --no-collect_fanout (fan-out ablation)
+        no replay runs and `entity` alone is collected.
         """
         entity = str(entity)
+        if not getattr(self.args, "collect_fanout", True):
+            return {entity}, {"entity": entity, "fan_out": False, "reason": "fanout_disabled"}
         path, root = self._trace_path(entity)
         if path is None:
             return {entity}, {"entity": entity, "fan_out": False, "reason": "cycle"}

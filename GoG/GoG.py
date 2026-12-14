@@ -419,6 +419,10 @@ if __name__ == "__main__":
                         help="cap on relations Propose may select per call; Predict runs once per relation.")
     parser.add_argument("--max_steps", type=int, default=6,
                         help="maximum Thought/Action/Observation iterations per question.")
+    parser.add_argument("--collect_fanout", action=argparse.BooleanOptionalAction, default=True,
+                        help="Collect replays the collected entity's relation path and adds the whole frontier "
+                             "to R_t. --no-collect_fanout adds only the entities the agent names (fan-out "
+                             "ablation); not combinable with --collect_predict, whose GNN runs inside the replay.")
     parser.add_argument("--collect_fanout_max_hops", type=int, default=0,
                         help="max relation-path length Collect will fan out over; 0 = unlimited "
                              "(spec default). Set to 1 to fan out only 1-hop paths, which "
@@ -453,6 +457,8 @@ if __name__ == "__main__":
         parser.error(f"--predict_mode {args.predict_mode} requires --propose_mode prob")
     if args.predict_mode == "off" and args.collect_predict:
         parser.error("--predict_mode off (No-Predict) cannot be combined with --collect_predict")
+    if not args.collect_fanout and args.collect_predict:
+        parser.error("--no-collect_fanout cannot be combined with --collect_predict (Predict runs inside the replay)")
     # with open("sampled_args/sample_args_finetune_fb15k_237_2.pkl", "wb") as f: 
     #     pkl.dump(args, f)
 
