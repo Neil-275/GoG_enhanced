@@ -25,7 +25,7 @@ $\mathcal{M} = \Gcom \setminus \Ginc$ are the missing facts.
 
 A question $q$ comes with a topic entity $e_q \in \mathcal{E}$ and a gold answer set $\mathcal{A}_q$. Following the
 BRINK benchmark~\cite{brink} % TODO bib
-, each question also has a \emph{hard answer} $a^{h}_q \in \mathcal{A}_q$: at least one triple of $\mathcal{M}$
+, each question also has a \emph{hard answer} $a^{h}_q$: at least one triple of $\mathcal{M}$
 links $e_q$ and $a^{h}_q$, so the fact that makes $a^{h}_q$ an answer is absent from $\Ginc$. The hard answer itself is
 often still present in $\Ginc$ and reachable from $e_q$ through a different relation; what is missing is the edge
 that states the asked relation. Entity names are masked, so the system cannot recover the missing fact from the
@@ -275,9 +275,9 @@ top-$n_{\mathrm{pool}}$ cut. Predictions therefore only propose facts that are n
 
 \subsubsection{Why Predict runs on every selected slot}
 A natural alternative is to call the predictor only where a slot looks incomplete, for instance where $e$ has no
-edge of the selected slot. This trigger cannot fire on a slot that is present but incomplete, which is the common
-case in BRINK: the slot of the removed edge still has an edge at $e_q$ in 165/198 Family and 391/540 FB15k-237 test
-questions. A structural trigger is therefore capped at the remaining 17\% and 28\% of questions at the first hop. A
+edge of the selected slot. Such a trigger cannot fire on a slot that is present but incomplete, which is the common
+case in BRINK: at $e_q$, the slot of the removed edge still has another edge in 165/198 Family and 391/540 FB15k-237
+test questions, so the trigger never calls the predictor on that slot. A
 trigger based on the probability that a slot is incomplete is the relation prior, which \sysname{} already uses to
 select slots. We evaluate the empty-slot trigger as an ablation (Section~\ref{sec:results:ablation}).
 % TODO: decide whether this paragraph stays here or moves to Discussion (it uses test-set counts).
@@ -373,8 +373,8 @@ questions without exactly one such edge are skipped; evaluation uses both direct
 
 \subsubsection{Datasets}
 We use the three knowledge graphs of BRINK (Table~\ref{tab:datasets}). Family and FB15k-237 are evaluated on their
-full test sets. Wikidata5M has 3{,}464 test questions; because each run needs about one hour on a machine with
-62\,GB of RAM, we evaluate on a fixed subset of 500 test questions. The subset is drawn by systematic sampling over
+full test sets. Due to computational constraints, Wikidata5M is evaluated on a
+fixed subset of 500 of its 3{,}464 test questions. The subset is drawn by systematic sampling over
 the test set ordered by target relation, rule, question direction and topic-entity degree, which allocates questions
 to these strata in proportion to their size (it is nested in a 1{,}000-question subset drawn the same way, so the
 evaluation can later be extended); it was fixed before any result was seen. We report 95\% confidence
@@ -424,8 +424,10 @@ of the measurement, not of how the agent operates.
 \subsubsection{Baselines}
 We compare with StructGPT~\cite{structgpt}, ToG~\cite{tog}, PoG~\cite{pog}, GoG~\cite{gog} and
 GR-Agent~\cite{gragent}. % TODO bib (all five); TODO: configuration of each (LLM, width/depth, prompts)
-All baselines use the same LLM as \sysname{}. % TODO verify for every baseline
-StructGPT, ToG and PoG are reported on Family and FB15k-237 only. % TODO wd5m column ("—") once GoG/GR-Agent runs finish
+All baselines use the same LLM as \sysname{}, gpt-4o-mini with temperature 0.
+% src: StructGPT/ToG/PoG: GoG-SP draft, Table 2 (gpt-4o-mini, temperature 0, held constant across methods);
+%      GoG and GR-Agent reruns: user, 2026-12-12 (thesis/experiments.md "So sánh chính với baseline").
+StructGPT, ToG and PoG are reported on Family and FB15k-237 only.
 
 \subsubsection{Ablations}
 All ablations change one component of the main configuration.

@@ -16,7 +16,7 @@ chốt. Bản trước khi tách (2026-12-09) gộp cả dàn ý và quy ước;
 | Sampler local push so với PPR matrix | xong | [link](#exp-sampler) |
 | Quét ngưỡng θ | sắp làm | [link](#exp-theta) |
 | Calibration | sắp làm | [link](#exp-calibration) |
-| Ablation fan-out của Collect | sắp làm | [link](#exp-fanout) |
+| Ablation fan-out của Collect | sắp làm (còn mở: prompt của mức không replay) | [link](#exp-fanout) |
 | Phân rã lỗi các câu trượt hard | sắp làm | [link](#exp-errors) |
 | Hiệu năng và chi phí | sắp làm | [link](#exp-efficiency) |
 | LLM thứ hai | sắp làm | [link](#exp-second-llm) |
@@ -79,9 +79,18 @@ bị xóa"; đúng là "cạnh gold bị xóa", còn entity có thể đến đ�
 **Slot của cạnh gold thường vẫn còn cạnh khác tại `q_entity`** (đo 2026-11-27 trên complete − incomplete): 165/198
 (0.83, trung vị còn 2 cạnh) ở family, 391/540 (0.72, trung vị còn 10 cạnh) ở fb15k. Chỗ khuyết của BRINK là *thiếu
 một phần* trong slot, không phải slot vắng mặt. Vì vậy prior (học để đoán slot của cạnh bị xóa) chủ yếu trỏ vào slot
-đang có mặt, và đây là bằng chứng định lượng cho luận điểm trigger thất bại: trigger "relation vắng mặt hoàn toàn"
-chỉ có thể bắt được gold ở tối đa 17% (family) / 28% (fb15k) số câu, và biến thể "Predict theo trigger" có cùng trần
-này.
+đang có mặt, và đây là bằng chứng định lượng cho luận điểm trigger thất bại: trigger cấu trúc (chỉ gọi GNN khi slot
+rỗng) không gọi GNN trên slot của cạnh bị xóa tại `q_entity` ở 83% (family) / 72% (fb15k) số câu. Đây là số đo cơ chế
+ở cấp slot, không phải trần của Hits@Hard: hard answer còn đến được qua quan hệ khác (mục trên), nên Hits@Hard của biến
+thể trigger có thể vượt 17% / 28% (fb15k 0.493).
+
+**Không đo Hits@Hard tách theo nguồn (chốt 2026-12-12).** Câu hỏi: có tách Hits@Hard thành phần hard answer vào `R_t`
+qua cạnh observed và phần qua cạnh dự đoán, để giải thích khoảng cách giữa 17% / 28% và Hits@Hard của trigger không.
+Chọn: không. Lý do: (1) ba biến thể Predict chọn cùng slot và chỉ khác chính sách gọi GNN, nên chênh Hits@Hard giữa
+chúng (kèm McNemar) đã là tác động của chính sách Predict; (2) Hits@Hard của No-Predict là mức hard answer đến được
+không cần GNN; (3) Propose và GNN đã có đánh giá riêng (đánh giá module, A1 của thí nghiệm sampler); (4) khoảng cách chỉ
+xuất hiện do câu chữ cũ gộp số đo cơ chế với Hits@Hard, đã sửa ở trên. Nếu reviewer hỏi thì tính offline từ
+`predicted_scores` (Collect) và `ranked` (Propose) trong record.
 
 <a id="gnn-train-overlap"></a>
 ### Dữ liệu train của GNN trùng cạnh gold của câu test (chốt 2026-12-08)
@@ -156,7 +165,7 @@ từng nhóm.
 ### So sánh chính với baseline [đang chạy]
 
 Luận điểm kiểm tra: hệ thống mới tốt hơn các agent KGQA đã công bố trên KG khuyết ([outline.md](outline.md), đóng góp 1
-và 4).
+và 3).
 
 Quyết định:
 - **Baseline (chốt 2026-11-18, sửa 2026-12-12).** Số của StructGPT, ToG, PoG trong bản thảo là kết quả thật do tác giả
@@ -167,7 +176,10 @@ Quyết định:
   ToG, PoG ở cột này ghi "—". Báo số tổng kèm CI95 theo `docs/wikidata5m_test_subsets.md`; không McNemar với baseline
   ([Kiểm định thống kê](#proto-stats), 2026-12-12).
 
-Kết quả GoG (chạy 2026-12-09, gpt-4o-mini, dữ liệu `brink_dataset` giống bản local; file kết quả lưu ngoài repo này):
+Mọi baseline dùng gpt-4o-mini, temperature 0 (StructGPT, ToG, PoG theo Bảng 2 của bản thảo; GoG và GR-Agent chạy
+lại, người dùng xác nhận 2026-12-12).
+
+Kết quả GoG (chạy 2026-12-09, gpt-4o-mini, temperature 0, dữ liệu `brink_dataset` giống bản local; file kết quả lưu ngoài repo này):
 
 | Dataset | Số câu có kết quả | Hits@Any | Hits@Hard | HHR | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|
@@ -178,7 +190,7 @@ Kết quả GoG (chạy 2026-12-09, gpt-4o-mini, dữ liệu `brink_dataset` gi�
 - fb15k_237 thiếu 38 câu vì prompt dài từ 4096 token trở lên nên code GoG gốc bỏ qua. Tính 38 câu đó là sai trên 540
   câu: Hits@Any = 0.680, Hits@Hard = 0.154, F1 = 0.336.
 
-Kết quả GR-Agent (người dùng gửi 2026-12-11, trên KG incomplete):
+Kết quả GR-Agent (người dùng gửi 2026-12-11, trên KG incomplete, gpt-4o-mini, temperature 0):
 
 | Dataset | Số câu | Hits@Any | Hits@Hard | HHR | Precision | Recall | F1 |
 |---|---|---|---|---|---|---|---|
@@ -312,19 +324,40 @@ Script: `scripts/predict_ablation/` (README ở đó); McNemar: `scripts/predict
 <a id="exp-collect-predict"></a>
 ### Predict trong Collect (`--collect_predict`) [xong]
 
-Luận điểm kiểm tra: Predict luôn chạy áp dụng cả cho Collect; GNN trong Collect phục hồi hard answer
-([outline.md](outline.md), đóng góp 3).
+Luận điểm kiểm tra: Predict luôn chạy áp dụng cả cho Collect; GNN trong replay của Collect phục hồi hard answer
+([outline.md](outline.md), đóng góp agent với link prediction là bằng chứng ngang hàng; chuyển từ đóng góp Collect
+sang đó 2026-12-13).
 
-Cách làm: tắt `--collect_predict`, giữ phần còn lại của cấu hình chính. Chương Thực nghiệm có mục tách đóng góp: agent
-chọn slot và entity để Collect, còn GNN trong Collect phục hồi hard answer (dùng cặp ablation 1126/1109, tức run chính
-`20261126` so với run tắt `20261109`).
+Cách làm: tắt `--collect_predict`, giữ phần còn lại của cấu hình chính. Đây là bước từ mức "replay trên `G_inc`" lên
+mức "replay có Predict" trong phép tách ba mức của Collect (hai mức dưới ở
+[Ablation fan-out của Collect](#exp-fanout)). Chương Results có mục tách đóng góp: agent chọn slot và entity để
+Collect, còn GNN trong Collect phục hồi hard answer (dùng cặp ablation 1126/1109, tức run chính `20261126` so với run
+tắt `20261109`).
 
-Run và kết quả: tắt `--collect_predict` (run 20261109) trên family (Hits@Hard 0.268, F1 0.478) và fb15k_237
-(Hits@Hard 0.515, Hits@Any 0.906, F1 0.715); wikidata5m `20261203_095207` (Hits@Hard 0.554, Hits@Any 0.792, F1 0.699;
-McNemar so với run chính Any 17/2, p = 7e-4, Hard 94/3, p = 2e-24; bảng wikidata5m ở mục
-[Predict tắt, theo trigger, luôn chạy](#exp-predict)).
+Run: family `20261109_155332`, fb15k_237 `20261109_164147` (lệnh `--representative_only --no-collect_predict
+--local_ppr`, prior finetune, không câu nào lỗi; chưa có trường `cost`); wikidata5m `20261203_095207` (bảng wikidata5m
+ở mục [Predict tắt, theo trigger, luôn chạy](#exp-predict)). Ghép với run chính `20261126` được: giữa hai đợt chỉ có
+commit `3981804` (dựng đồ thị NetworkX nhanh hơn) và `724acea` (trường `cost`), không đổi logic agent, và cả hai đợt
+dùng calibration `_localpush`.
 
-Đọc kết quả: trên wikidata5m, Hits@Hard 0.736 → 0.554, tức GNN trong Collect phục hồi thêm khoảng 18 điểm đáp án cứng.
+Kết quả (McNemar exact ghép cặp theo id, so với run chính; số câu chỉ run chính đúng / chỉ biến thể đúng; tính
+2026-12-12 bằng `scripts/predict_ablation/mcnemar_predict.py`):
+
+| Dataset | Biến thể | Hits@Any | Hits@Hard | F1 | McNemar Hits@Any | McNemar Hits@Hard |
+|---|---|---|---|---|---|---|
+| family | run chính | 0.864 | 0.687 | 0.558 | | |
+| family | tắt `--collect_predict` | 0.717 | 0.268 | 0.478 | 31 / 2, p = 1.3e-7 | 85 / 2, p = 5.0e-23 |
+| fb15k_237 | run chính | 0.928 | 0.704 | 0.734 | | |
+| fb15k_237 | tắt `--collect_predict` | 0.906 | 0.515 | 0.715 | 21 / 9, p = 0.043 | 117 / 15, p = 9.1e-21 |
+| wikidata5m | run chính | 0.822 | 0.736 | 0.730 | | |
+| wikidata5m | tắt `--collect_predict` | 0.792 | 0.554 | 0.699 | 17 / 2, p = 7.3e-4 | 94 / 3, p = 1.9e-24 |
+
+Đọc kết quả:
+- Tắt GNN trong Collect làm Hits@Hard giảm 41.9 (family), 18.9 (fb15k_237) và 18.2 điểm (wikidata5m), có ý nghĩa
+  rất mạnh ở cả ba dataset: GNN trong Collect phục hồi phần lớn số đáp án cứng mà agent tìm được.
+- Hits@Any cũng giảm có ý nghĩa ở cả ba, nhưng ít hơn nhiều (family 14.7 điểm; fb15k_237 2.2 điểm, p = 0.043, sát
+  ngưỡng; wikidata5m 3.0 điểm).
+- Family mất nhiều nhất (41.9 so với khoảng 18 điểm ở hai dataset kia); nguyên nhân chưa phân tích.
 
 <a id="exp-prior"></a>
 ### Relation prior ba tầng [xong]
@@ -390,8 +423,8 @@ Kiểm định ghép cặp (McNemar exact cho Hits; F1: chênh trung bình, CI95
 - Hệ quả: lời phản biện "prior khớp với BRINK" cần trả lời ở cấp agent, nên run `pretrain` cấp agent là cần thiết,
   không còn là tùy chọn.
 - **Tìm đáp án cứng chủ yếu nhờ phần cấu trúc của prior.** `pretrain` (tự giám sát trên chính đồ thị, không dùng nhãn
-  cạnh bị xóa của BRINK) lấy lại 5.5 trong 7.8 điểm Hits@Hard mà `noprior` mất, có ý nghĩa (p = 2.3e-3). Phần còn lại,
-  finetune hơn pretrain 2.3 điểm, không có ý nghĩa (p = 0.17; CI95 −0.7 đến +5.2 điểm, xem bảng ý nghĩa thống kê bên
+  cạnh bị xóa của BRINK) lấy lại 5.6 trong 7.8 điểm Hits@Hard mà `noprior` mất, có ý nghĩa (p = 2.3e-3). Phần còn lại,
+  finetune hơn pretrain 2.2 điểm, không có ý nghĩa (p = 0.17; CI95 −0.7 đến +5.2 điểm, xem bảng ý nghĩa thống kê bên
   dưới).
 - **Finetune giúp ở độ chính xác của tập đáp án.** F1 của pretrain bằng noprior (0.679 / 0.680) và thấp hơn finetune 5.5
   điểm, có ý nghĩa. Pretrain gọi Propose nhiều hơn (1.96 so với 1.76), chọn nhiều slot hơn và gom nhiều entity hơn (50
@@ -476,7 +509,7 @@ Holm ≤ 8e-8.
   Collect một entity ở cuối đường; fan-out replay cả frontier và `--collect_predict` gọi GNN ở từng node. Hai run kia
   không đi vào slot này ở hai câu đó. Hai câu được tính trúng Hits@Any và Hits@Hard (F1 gần 0) trong khi finetune trượt
   cả hai, nên Hits@Hard của pretrain được cộng 0.4 điểm nhờ gom ồ ạt. Trung vị thời gian vẫn 5.15 s/câu. Ghi trong phần
-  efficiency/hạn chế; giới hạn frontier ở [Câu hỏi còn mở](#open-questions).
+  efficiency/hạn chế; giới hạn frontier: quyết định ở [Ablation fan-out của Collect](#exp-fanout).
 
 Script: `scripts/prior_ablation/prior3_fb15k.py`, `prior3_family.py`, `prior3_stats.py` (F1 test, ý nghĩa thống kê);
 `scripts/prior_ablation/run_wd5m_prior_vast.sh`.
@@ -563,7 +596,7 @@ Script: `relation_inference/baseline/eval_prob_propose.py`.
 ### Sampler local push so với PPR matrix [xong]
 
 Luận điểm kiểm tra: local push bỏ được bước tính trước PPR trên toàn đồ thị và chặn kích thước subgraph, không làm giảm
-chất lượng dự đoán ([outline.md](outline.md), đóng góp 4).
+chất lượng dự đoán ([outline.md](outline.md), đóng góp mở rộng lên Wikidata5M).
 
 Quyết định (chốt 2026-12-07): làm A1 (chất lượng GNN khi biết cặp đúng) + B (kích thước subgraph) + C (chi phí mỗi truy
 vấn); bỏ:
@@ -648,21 +681,77 @@ Cách làm: ECE / reliability diagram của `P(r,d)` và `P(e|r,d)` (supplementa
 <a id="exp-fanout"></a>
 ### Ablation fan-out của Collect [sắp làm]
 
-Luận điểm kiểm tra: Collect fan-out gom entity anh em mà top-K của Propose che mất ([outline.md](outline.md), đóng
-góp 3).
+Luận điểm kiểm tra: Collect fan-out gom các entity anh em mà Propose không hiển thị (một đại diện mỗi slot ở cấu hình
+chính), nên agent không cần gọi tên từng đáp án ([outline.md](outline.md), thành phần Collect fan-out của đóng góp
+agent với link prediction; gộp vào đóng góp đó 2026-12-14, nên đây là ablation của một thành phần thiết kế).
 
-Cách làm: `--ablate_collect` hoặc `--collect_fanout_max_hops 0`; kiểm tra cờ còn chạy đúng trước khi chạy.
+**Thiết kế: tách Collect theo ba mức lồng nhau (chốt 2026-12-13).**
+
+| Mức | Collect thêm vào `R_t` | Run |
+|---|---|---|
+| 1. không replay | chỉ entity agent gọi tên | **chưa chạy**; cờ `--no-collect_fanout` (thêm 2026-12-13) |
+| 2. replay trên `G_inc` | + anh em qua replay đường quan hệ trên `G_inc` | đã có: run tắt `--collect_predict` ([Predict trong Collect](#exp-collect-predict)) |
+| 3. replay có Predict | + entity GNN dự đoán ở mỗi hop, điểm đường đi ≥ θ | run chính |
+
+- Mức 2 so với mức 1 đo tác dụng của thành phần fan-out. Mức 3 so với mức 2 đo đóng góp của Predict trong Collect, đã
+  có kết quả. Cả hai thuộc đóng góp agent với link prediction.
+- Tắt replay thì Predict trong Collect cũng mất theo, vì GNN chạy bên trong replay. Vì thế `--no-collect_fanout` báo
+  lỗi khi đi cùng `--collect_predict`, như `--predict_mode off`. Mức 1 chạy với `--no-collect_fanout
+  --no-collect_predict`, phần còn lại giữ cấu hình chính (Propose vẫn Predict ở mọi slot). Cờ đã kiểm (2026-12-13):
+  `_collect_one` trên đồ thị nhỏ trả `{A, B, C}` khi bật fan-out và `{A}` khi tắt; kết hợp với `--collect_predict` bị
+  parser từ chối.
+- **Còn mở: prompt của mức 1.** Prompt của cấu hình chính (`GoG/prompts_v4/examples_representative`) báo cho agent
+  rằng Collect một đại diện là gom luôn các anh em ("collecting one fitting representative covers its siblings"), và
+  các ví dụ có dòng "Also recorded N further answer(s)". Khi tắt fan-out, câu đó sai. Hai cách: giữ nguyên prompt (chỉ
+  ablate cơ chế, nhưng agent bị báo sai về action), hoặc dùng một bản prompt không nhắc fan-out (so sánh công bằng hơn
+  với một hệ thống vốn không có fan-out, nhưng hai mức khác nhau cả ở prompt).
+- Đại lượng đo: Hits@Any, Recall, Precision, F1 và McNemar Hits@Any ghép cặp theo id, so mức 1 với mức 2. Fan-out tác
+  động lên câu nhiều đáp án, nên kỳ vọng nằm ở Recall và Hits@Any; Precision có thể giảm. Hits@Hard của mức 1 có thể
+  thấp hơn mức 2 trên fb15k dù cạnh gold đã bị xóa khỏi `G_inc`: ở mức 2, 102/278 câu trúng hard trên fb15k (family
+  5/53) có hard answer mà agent chưa từng gọi tên trong `Collect[...]`/`Finish[...]`, tức hard answer vào qua frontier
+  trên `G_inc` theo quan hệ dư thừa (đo 2026-12-14 trên run `20261109_164147` và `20261109_155332`). Phần chênh Hits@Hard
+  này không tính là phục hồi cạnh thiếu. Trên family,
+  gold không đầy đủ nên Precision của fan-out bị đánh giá thấp; kiểm với `knowledge_graph_complete.tsv` trước khi kết
+  luận về Precision.
+- Đọc kết quả. Mức 2 hơn mức 1 có ý nghĩa ở Recall/Hits@Any và F1 không giảm: ủng hộ thành phần fan-out. Recall tăng
+  nhưng F1 giảm: viết thành đánh đổi, kèm số. Không khác biệt: fan-out chỉ còn là cơ chế mang Predict trong Collect, và
+  mục Collect của Phương pháp không viết động lực "gọi tên tốn bước và context".
+- Ghép cặp: run mức 1 chạy trên code mới hơn run chính (`20261126`, wikidata5m `20261203_065730`) và run mức 2. Trước khi
+  ghép, kiểm tra các commit ở giữa không đổi logic agent, như đã làm cho cặp 1126/1109.
+- Chi phí: family và fb15k_237 chạy local; wikidata5m `test_subset_500` chạy trên vast.ai (run mức 2 mất 57 phút, 48.1
+  GB RAM đỉnh). Mức 1 không gọi GNN trong replay nên không tốn hơn mức 2.
+
+**Phương án bị loại (2026-12-13), đã kiểm bằng cách chạy `replay_path` trên đồ thị nhỏ** (`q` có ba cạnh `sister`):
+- `--collect_fanout_max_hops 0`: giá trị 0 nghĩa là không giới hạn và là mặc định, trả về cả ba entity anh em; cờ này
+  không ablate gì.
+- `--ablate_collect`: bỏ hẳn action Collect và đổi prompt sang `examples_no-collect`, đáp án chỉ còn đến từ
+  `Finish[...]`. Đây là thay đổi không gian action, không phải Collect không fan-out.
+- `--collect_fanout_max_entities 1`: chỉ gần đúng. Frontier hơn một entity thì fallback về entity được gọi tên, nhưng
+  frontier đúng một entity vẫn đi qua, và nó mượn một van an toàn nên log khó đọc, mô tả trong paper khó viết.
+
+**Giới hạn kích thước frontier (chốt 2026-12-12).** Câu hỏi: có bật `--collect_fanout_max_entities N` không. Cờ đã có
+từ trước (quyết định D5 của `docs/Collect_fanout_instruction.md`), mặc định 0 (không giới hạn): khi frontier sau một
+hop vượt N, `replay_path` (`GoG/GoG_env_utils.py`) bỏ cả frontier và chỉ Collect entity agent nêu tên; phép kiểm tra
+chạy trước hop kế tiếp nên chặn được việc gọi GNN trên từng node của frontier lớn. Chọn: giữ cờ tắt, như mọi run đã
+chạy; paper ghi chi phí tệ nhất ở mục efficiency/hạn chế và nêu giới hạn frontier là cách giảm nhẹ sẵn có. Bị loại:
+bật N = 5000 rồi chạy lại run pretrain wikidata5m, vì N chọn sau khi xem kết quả test và đổi cấu hình chính sau khi
+các run đã xong; bỏ hai câu đó chỉ đổi Hits@Hard của run này tối đa 0.4 điểm, không đổi kết luận.
+
+Số đo (frontier lớn nhất mỗi câu, từ `hop_sizes` trong record): family chính 60; fb15k chính 2 511 (1 câu > 1000);
+fb15k pretrain / noprior 1 558 (2 / 1 câu > 1000); wikidata5m chính 1 333 (1 câu > 1000); wikidata5m noprior 674;
+wikidata5m pretrain 60 880, 6 câu > 1000, 2 câu > 5000 (chính là hai câu khoảng 3 giờ ở
+[Relation prior ba tầng](#exp-prior)). Ngoài hai câu này, không run nào có frontier vượt khoảng 2 500.
 
 <a id="exp-errors"></a>
 ### Phân rã lỗi các câu trượt hard [sắp làm]
 
 Cách làm: phân các câu trượt hard thành sai slot / GNN không xếp vào top / bị θ lọc / thấy mà không Collect / hết
-`max_steps`. Gộp việc đọc trajectory các câu "thấy hard mà bỏ" (tính lại trên run `20261126`, sửa mục 6 của
-`docs/agent_trajectory_stats.md`).
+`max_steps`. Gộp việc đọc trajectory các câu "thấy hard mà bỏ", tính trên run `20261126`.
 
-Ghi chú (kiểm tra 2026-11-26): mục 6 của `docs/agent_trajectory_stats.md` quy sai nguyên nhân 19/8 câu "thấy hard answer
-mà bỏ qua" cho Evidence Policy; cần đọc trajectory để tìm nguyên nhân thật. Evidence Policy không ảnh hưởng cấu hình
-chính: xem [outline.md](outline.md), đóng góp 1.
+Ghi chú: bản thống kê trajectory cũ (`docs/agent_trajectory_stats.md`, trên hai run `20261107` đã bỏ; xóa 2026-12-14,
+còn trong lịch sử git) đếm 19 câu fb15k và 8 câu family "thấy hard answer mà bỏ qua" và quy sai nguyên nhân cho
+Evidence Policy (kiểm tra 2026-11-26). Cần đọc trajectory để tìm nguyên nhân thật. Evidence Policy không ảnh hưởng cấu
+hình chính: xem [outline.md](outline.md), đóng góp 1.
 
 Phụ: **độ nhạy `max_steps`** (47 câu fb15k hết ngân sách ngay sau Propose): một run `max_steps=8`, hoặc chỉ ghi là hạn
 chế.
@@ -671,7 +760,7 @@ chế.
 ### Hiệu năng và chi phí [sắp làm]
 
 Luận điểm kiểm tra: chi phí GNN nhỏ so với LLM; hệ thống mở rộng lên Wikidata5M ([outline.md](outline.md), đóng góp 1
-và 4).
+và 3).
 
 Cách làm (chốt 2026-11-18): paper có một mục efficiency:
 - Theo từng câu: số lượt gọi LLM, token vào/ra, số lượt gọi GNN, thời gian chạy; so với GoG và GR-Agent. Nếu log của
@@ -724,8 +813,6 @@ Trước khi chạy: bỏ hai dòng `return` test của nhánh `llm`, xem Status
 <a id="open-questions"></a>
 ## Câu hỏi còn mở
 
-- (2026-12-04) Collect fan-out không giới hạn kích thước frontier: một câu có thể tốn hàng giờ GNN và gom hàng chục
-  nghìn entity (Hits vẫn tính là trúng). Có thêm giới hạn hay không là thay đổi thiết kế, chưa quyết.
 - (rà soát 2026-12-04) Cách viết "lợi ích của prior tăng theo kích thước không gian quan hệ" vẫn chỉ là tương quan giữa
   ba dataset, và hai dataset family, fb15k còn khác nhau ở nhiều mặt. Kiểm tra rẻ, không LLM: trong fb15k, chia câu theo
   số quan hệ có mặt tại `q_entity` và xem lợi ích của prior ở cấp module có tăng theo không. Chưa làm.

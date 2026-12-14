@@ -21,11 +21,13 @@ RUNS = {
         BASE: f"{R}/family/1_5_3_0.0_test_predictions_20261126_104036.json",
         "trigger": f"{R}/family/1_5_3_0.0_test_predictions_20261129_190752.json",
         "off": f"{R}/family/1_5_3_0.0_test_predictions_20261129_193357.json",
+        "no_collect_predict": f"{R}/family/1_5_3_0.0_test_predictions_20261109_155332.json",
     },
     "fb15k_237": {
         BASE: f"{R}/fb15k_237/1_5_3_0.0_test_predictions_20261126_110356.json",
         "trigger": f"{R}/fb15k_237/1_5_3_0.0_test_predictions_20261129_195857.json",
         "off": f"{R}/fb15k_237/1_5_3_0.0_test_predictions_20261129_211800.json",
+        "no_collect_predict": f"{R}/fb15k_237/1_5_3_0.0_test_predictions_20261109_164147.json",
     },
     "wikidata5m": {  # test_subset_500, vast.ai 2026-12-03
         BASE: f"{R}/wikidata5m/1_5_3_0.0_test_subset_500_predictions_20261203_065730.json",

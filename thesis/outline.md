@@ -35,11 +35,12 @@ experiments.md.
    [Relation prior ba tầng](experiments.md#exp-prior). So sánh trực tiếp với cách LLM chọn
    ([Propose `llm` so với `prob`](experiments.md#exp-llm-vs-prob)) hạ xuống ưu tiên thấp 2026-12-03.
 3. **Không mở rộng được lên đồ thị lớn; chưa đánh giá Wikidata5m** (mục 4.1, 6.2 của bản thảo). Trả lời bằng:
-   [đóng góp 4](#contrib-4); kết quả trên wikidata5m ở mọi thí nghiệm agent và thí nghiệm
+   [đóng góp 3](#contrib-3); kết quả trên wikidata5m ở mọi thí nghiệm agent và thí nghiệm
    [Sampler local push so với PPR matrix](experiments.md#exp-sampler).
 
 Hai điểm phụ: điểm mù với câu nhiều đáp án, và top-K che mất các entity anh em. Work mới vẫn xử lý được, nhưng paper
-không đặt chúng làm trục chính.
+không đặt chúng làm trục chính. Điểm thứ hai được trả lời bằng Collect fan-out, một thành phần thiết kế của
+[đóng góp 1](#contrib-1) (2026-12-14).
 
 **Multi-hop chưa kiểm chứng (chốt 2026-11-18).** Bù cạnh thiếu ở hop sâu hơn vẫn chưa được kiểm chứng. Lý do là giới hạn
 của benchmark chứ không phải của hệ thống: BRINK chỉ xóa cạnh ở hop đầu tính từ `e_topic`, và hiện chưa có benchmark nào
@@ -47,23 +48,35 @@ khác có cạnh bị xóa ở hop sâu hơn. Paper ghi đây là hạn chế c�
 
 ## Đóng góp
 
-Danh sách đóng góp chốt 2026-11-18. Mỗi đóng góp: Claim, Bằng chứng, Được viết / Không được viết, Quyết định.
+Danh sách đóng góp chốt 2026-11-18; Collect fan-out gộp vào đóng góp 1 ngày 2026-12-14, nên còn ba. Mỗi đóng góp:
+Claim, Bằng chứng, Được viết / Không được viết, Quyết định.
 
 <a id="contrib-1"></a>
 ### Đóng góp 1: agent Propose–Collect–Finish với link prediction là bằng chứng ngang hàng
 
-**Claim.** Agent Propose–Collect–Finish với link prediction là bằng chứng ngang hàng cạnh observed: Predict chạy ở mọi
-slot được chọn, không cần trigger (chỗ khuyết không quan sát được, cửa lọc chuyển sang đầu ra là ngưỡng θ đã calibrate);
-kết quả dự đoán đi vào cùng không gian bằng chứng với cạnh observed, không phân biệt (cấu hình `--representative_only`
-gộp chung một pool, hiển thị một đại diện không nhãn). Đây là đóng góp chính: **agent pipeline xử lý incomplete KG**.
+**Claim.** Agent Propose–Collect–Finish với link prediction là bằng chứng ngang hàng cạnh observed. Predict chạy ở mọi
+chỗ hệ thống đi qua một cạnh, không cần trigger: ở mọi slot được chọn khi Propose, và ở mọi hop khi Collect replay đường
+quan hệ. Lý do: chỗ khuyết không quan sát được, nên cửa lọc chuyển sang đầu ra, là ngưỡng θ trên xác suất đã calibrate
+(trên `P(e)` ở Propose, trên độ tin cậy đường đi ở Collect). Kết quả dự đoán đi vào cùng không gian bằng chứng với cạnh
+observed, không phân biệt (cấu hình `--representative_only` gộp chung một pool, hiển thị một đại diện không nhãn). Đây
+là đóng góp chính: **agent pipeline xử lý incomplete KG**.
 
 **Bằng chứng.** [Predict tắt, theo trigger, luôn chạy](experiments.md#exp-predict);
-[So sánh chính với baseline](experiments.md#exp-main); [Hiệu năng và chi phí](experiments.md#exp-efficiency);
+[Predict trong Collect](experiments.md#exp-collect-predict) (agent chọn slot và entity để Collect, GNN trong replay
+phục hồi hard answer); [So sánh chính với baseline](experiments.md#exp-main);
+[Hiệu năng và chi phí](experiments.md#exp-efficiency);
 [Quét ngưỡng θ](experiments.md#exp-theta); sự thật về benchmark ở
-[experiments.md](experiments.md#benchmark-facts).
+[experiments.md](experiments.md#benchmark-facts). Thành phần Collect fan-out:
+[Ablation fan-out của Collect](experiments.md#exp-fanout).
 
 **Được viết:**
 - Agent *được thiết kế để không giả định vị trí chỗ khuyết* (2026-11-18).
+- Collect fan-out là một thành phần thiết kế của agent, không phải ý tưởng mới (2026-12-14). Động lực: các agent khám
+  phá từng bước thu thập đáp án bằng cách gọi tên, nên agent phải được cho xem từng đáp án; với câu nhiều đáp án, việc
+  này tốn bước và làm context dài theo số đáp án. Collect lần ngược đường quan hệ của entity được gọi tên về topic
+  entity rồi replay trên toàn frontier, nên Propose chỉ cần hiện một đại diện mỗi slot. Trích nguồn của thu thập theo
+  relation path (RoG, semantic parsing; kiểm citation trước khi viết). Nêu giả định: các entity đi tới từ cùng anchor
+  qua cùng relation path cùng trả lời câu hỏi; giới hạn là câu có ràng buộc hoặc so sánh nhất.
 - Phạm vi của phản bác trigger: "a structural trigger that predicts only where the slot is empty" (2026-11-27). Ghi hai
   giới hạn: hai lần chạy rẽ nhánh sau lượt Propose đầu (một lần chạy mỗi cấu hình, nên dùng McNemar), và `max_steps`,
   prompt, θ được chọn cho cấu hình chính. Lập luận cho các trigger khác: trigger chỉ nhìn `G_inc` không phân biệt được
@@ -75,16 +88,35 @@ gộp chung một pool, hiển thị một đại diện không nhãn). Đây l�
   ([sự thật về benchmark](experiments.md#benchmark-facts)).
 - Về bộ chọn slot của No-Predict: "No-Predict giữ nguyên bộ chọn slot; bỏ prior không làm baseline mạnh hơn", kèm tỷ lệ
   slot rỗng và độ phủ observed (2026-11-27).
-- Mô tả cửa lọc theo chế độ `prob`; mục 7 của spec (`docs/New_agent_framework_instruction.md`, "không lọc theo độ tin
-  cậy") chỉ đúng với chế độ `llm`.
+- Mô tả cửa lọc theo chế độ `prob`: ngưỡng θ trên `P(e)` đã calibrate. Ý "không lọc theo độ tin cậy" của spec Propose
+  đầu tiên (đã xóa 2026-12-13, còn trong lịch sử git) chỉ đúng với chế độ `llm`.
 
 **Không được viết:**
 - Đã chứng minh xử lý được chỗ khuyết ở bất kỳ đâu: phần khuyết nhiều hop chưa kiểm chứng (2026-11-18).
 - "any trigger": thí nghiệm chỉ kiểm tra trigger cấu trúc (2026-11-27).
 - Hard answer "chỉ đến được qua cạnh bị xóa": sai trên BRINK (2026-11-27).
 - Chi phí GNN "không đáng kể": chỉ viết "nhỏ hơn LLM" (2026-12-03).
+- Thu thập theo relation path là đóng góp mới (2026-12-14).
+- "Fan-out phục hồi cạnh bị xóa" (2026-12-14): replay trên `G_inc` không đi qua cạnh gold. Fan-out vẫn đưa được hard
+  answer vào `R_t` qua quan hệ khác còn trong `G_inc` (quan hệ ngược chiều trên family, quan hệ song song trên fb15k),
+  nên phần Hits@Hard tăng nhờ replay trên `G_inc` đến từ quan hệ dư thừa của BRINK; số ở
+  [Ablation fan-out của Collect](experiments.md#exp-fanout). Chỉ GNN trong replay mới tính là phục hồi cạnh thiếu.
 
 **Quyết định:**
+- **Collect fan-out gộp vào đóng góp này (2026-12-14).** Câu hỏi: fan-out theo đường quan hệ có đứng thành một đóng góp
+  riêng không, khi thu thập theo relation path không phải ý tưởng mới. Chọn: gộp vào đóng góp này như một thành phần
+  thiết kế của Collect; paper còn ba đóng góp; run "không replay" vẫn chạy, làm ablation của thành phần. Bị loại: giữ
+  đóng góp riêng dạng thực nghiệm ("gọi tên là nút thắt của agent khám phá từng bước; thu thập theo relation path gỡ
+  được"). Lý do: không nhận tính mới của cơ chế thì đóng góp riêng chỉ dựa trên một ablation, dễ bị đọc là áp dụng kỹ
+  thuật đã có; khoảng trống của nó chỉ ứng với hai điểm phụ mà paper không đặt làm trục chính. Thay quyết định
+  2026-12-13 ("đóng góp 3 chỉ còn fan-out theo đường quan hệ").
+- **Predict trong Collect thuộc đóng góp này (2026-12-13).** Câu hỏi: GNN trong replay của Collect
+  (`--collect_predict`) là một đóng góp riêng, hay là hệ quả của nguyên tắc Predict luôn chạy. Chọn: hệ quả, nên ghi
+  vào claim của đóng góp này. Kết quả tắt `--collect_predict` là bằng chứng tách phần đóng góp (agent chọn, GNN phục
+  hồi), không phải bằng chứng cho một ý tưởng độc lập. Bị loại: giữ "Collect với Predict" làm đóng góp riêng (quyết định
+  2026-11-18). Lý do: hệ thống được thiết kế để không giả định vị trí chỗ khuyết, nên một Collect chỉ replay trên
+  `G_inc` vi phạm chính nguyên tắc đó; biến thể tắt `--collect_predict` là hệ thống bị cắt một phần, không phải phương
+  án thiết kế thay thế. Reviewer sẽ đọc nó là hệ quả hiển nhiên.
 - **Lập luận cho Predict luôn chạy (2026-11-18).** Trục chính gồm (1) chỗ thiếu không quan sát được dưới giả định thế
   giới mở, nên trigger nào cũng chỉ là ước lượng thay thế, và trigger của GoG-SP đã thất bại (theo bản thảo: kích hoạt
   12%, Hits@Hard có điều kiện 52.3% so với 19.6%); (2) chuyển cửa lọc từ đầu vào (có gọi hay không) sang đầu ra (ngưỡng
@@ -132,9 +164,11 @@ thiếu ở entity đang xét (relation prior). Propose được gọi tại b�
   của bản thảo cũ (2026-12-07).
 - Lợi thế so với LLM chỉ nêu ở dạng tính chất thiết kế: không gọi LLM, tất định, xác suất đã calibrate nên đặt được
   ngưỡng θ ở đầu ra (2026-12-03).
-- Prior, câu chữ (2026-12-04): "Removing the relation prior lowers Hits@Hard by 7.8 (FB15k-237) and 8.4 points
-  (Wikidata5M); a self-supervised prior trained without benchmark labels recovers 5.6 and the full 8.6 points,
-  respectively. On Family (12 relations) the three variants are indistinguishable." Số ở
+- Prior, câu chữ (2026-12-04, sửa 2026-12-12): "Removing the relation prior lowers Hits@Hard by 7.8 points on
+  FB15k-237 and 8.4 points on Wikidata5M. A prior pretrained without benchmark labels recovers 5.6 of the 7.8 points on
+  FB15k-237 and all of the loss on Wikidata5M, where it is within 0.2 points of the fine-tuned prior. On Family (12
+  relations) the three variants are indistinguishable." Bản cũ ghi "recovers … the full 8.6 points" cạnh mức mất 8.4:
+  8.6 là pretrain − noprior, 8.4 là finetune − noprior, nên hai số không cùng một phép trừ. Số ở
   [Relation prior ba tầng](experiments.md#exp-prior). Điều kiện có ích vẫn viết ở dạng mô tả (KG thật, nhiều quan hệ),
   không nhân quả: "lợi ích tăng theo kích thước không gian quan hệ" mới là tương quan giữa ba dataset.
 - "most of the prior's gain in hard-answer recovery is obtained without benchmark labels" (fb15k, 2026-12-03).
@@ -154,21 +188,7 @@ thiếu ở entity đang xét (relation prior). Propose được gọi tại b�
 - So `llm` với `prob` hạ xuống ưu tiên thấp (2026-12-03), xem [experiments.md](experiments.md#exp-llm-vs-prob).
 
 <a id="contrib-3"></a>
-### Đóng góp 3: Collect với Predict
-
-**Claim.** Collect với Predict: đi lại đường quan hệ trên `G_inc` cộng các cạnh dự đoán, có ngưỡng độ tin cậy của đường
-đi, để gom entity anh em và phục hồi hard answer.
-
-**Bằng chứng.** [Predict trong Collect](experiments.md#exp-collect-predict);
-[Ablation fan-out của Collect](experiments.md#exp-fanout).
-
-**Quyết định (2026-11-18).** `--collect_predict` là thành phần cốt lõi: đây là nguyên tắc Predict luôn chạy áp dụng cho
-Collect. Predict có mặt ở Propose (tìm bằng chứng) và ở Collect (gom đáp án), với cửa lọc ở đầu ra là ngưỡng θ trên độ
-tin cậy đường đi. Chương Phương pháp trình bày nó như một phần của Collect. Chương Results có mục tách đóng góp: agent
-chọn slot và entity để Collect, còn GNN trong Collect phục hồi hard answer.
-
-<a id="contrib-4"></a>
-### Đóng góp 4: mở rộng lên Wikidata5M
+### Đóng góp 3: mở rộng lên Wikidata5M
 
 **Claim.** Mở rộng lên Wikidata5M (20.5M cạnh) và đánh giá trên cả ba KG của BRINK. Ranh giới khi viết: GNN
 One-Shot-Subgraph (Zhou et al., ICLR) là **kế thừa**; phần của tác giả là thay sampler PPR toàn đồ thị bằng **local
@@ -210,7 +230,7 @@ Mục đích: ba bước của khung đồng hồ cát.
 - B1 Bối cảnh: agent KGQA; KG thực tế luôn thiếu; IKGQA; BRINK ẩn danh entity.
 - B2 Khoảng trống: (a) bù bằng LLM/văn bản ngoài không tin cậy khi ẩn danh; (b) link predictor theo trigger thất bại
   vì chỗ khuyết không quan sát được; (c) GNN toàn đồ thị không mở rộng lên KG lớn.
-- B3 Lấp khoảng trống: PCF-Agent, bốn đóng góp ([đóng góp 1](#contrib-1) đến [4](#contrib-4)), tóm tắt kết quả, cấu trúc bài.
+- B3 Lấp khoảng trống: PCF-Agent, ba đóng góp ([đóng góp 1](#contrib-1) đến [3](#contrib-3)), tóm tắt kết quả, cấu trúc bài.
 
 ### 2. Literature Review  file: sections/literature_review.tex  [chưa viết]
 
@@ -225,9 +245,9 @@ Còn mở: citation chưa kiểm chứng; chưa có file `.bib`.
 - 3.1 Problem formulation.
 - 3.2 Tổng quan PCF-Agent [đóng góp 1].
 - 3.3 Propose xác suất [đóng góp 2].
-- 3.4 Predict: One-Shot-Subgraph (kế thừa), existence filtering, local push [đóng góp 1, 4]; chú thích dữ liệu train
+- 3.4 Predict: One-Shot-Subgraph (kế thừa), existence filtering, local push [đóng góp 1, 3]; chú thích dữ liệu train
   GNN trùng cạnh gold.
-- 3.5 Collect với Predict [đóng góp 3].
+- 3.5 Collect: fan-out theo đường quan hệ (thành phần thiết kế, trích nguồn) và Predict ở mỗi hop của replay [đóng góp 1].
 - 3.6 Finish và prompt.
 - 3.7 Thiết kế thực nghiệm: dataset (tập con wd5m), baseline, cấu hình, metric, McNemar/CI95, đo chi phí (giao thức ở
   [experiments.md](experiments.md)). Calibration: một câu ghi rằng calibration fit trên val theo luật chỉ lấy một cạnh
@@ -245,9 +265,10 @@ Mục đích: chỉ số liệu.
 
 Ý chính (mỗi mục trỏ tới thí nghiệm trong [experiments.md](experiments.md)):
 - 4.1 So sánh chính ([link](experiments.md#exp-main)).
-- 4.2 Ablation: Predict tắt/trigger/luôn chạy ([link](experiments.md#exp-predict)); tắt `--collect_predict`
-  ([link](experiments.md#exp-collect-predict)); LLM so với prob ([link](experiments.md#exp-llm-vs-prob), ưu tiên thấp);
-  prior ba tầng ([link](experiments.md#exp-prior)); fan-out ([link](experiments.md#exp-fanout)); θ
+- 4.2 Ablation: Predict tắt/trigger/luôn chạy ([link](experiments.md#exp-predict)); tách đóng góp của Collect theo ba
+  mức: không replay, replay trên `G_inc` ([fan-out](experiments.md#exp-fanout)), replay có Predict
+  ([Predict trong Collect](experiments.md#exp-collect-predict)); LLM so với prob
+  ([link](experiments.md#exp-llm-vs-prob), ưu tiên thấp); prior ba tầng ([link](experiments.md#exp-prior)); θ
   ([link](experiments.md#exp-theta)).
 - 4.3 Đánh giá riêng module ([link](experiments.md#exp-propose-module)).
 - 4.4 Hiệu năng, mở rộng ([link](experiments.md#exp-efficiency), [sampler](experiments.md#exp-sampler)).
