@@ -1,8 +1,12 @@
 # Collect Relation-Path Fan-Out — Resolved Decisions
 
-Companion to `New_agent_framework_instruction.md`. That file is the spec; this
-file records the points where the spec was underspecified, the decision that
-was made, and why — so they are not re-litigated. **Implemented and in effect.**
+This file records the points where the Collect fan-out design was
+underspecified, the decision that was made, and why — so they are not
+re-litigated. **Implemented and in effect.** "The spec" and "§4" below mean the
+fan-out design brief this file was written against (trace, replay, frontier).
+That brief is not in the repo; the decisions here supersede it. The first
+Propose/Collect/Finish spec (`docs/New_agent_framework_instruction.md`) was
+deleted on 2026-12-13 and never described fan-out; see git history.
 
 Status: implemented in `GoG/GoG_env_tools.py` (`provenance`, `_record_provenance`,
 `_trace_path`, `_observed_neighbors`, `_replay_path`, `_collect_one`,
@@ -25,10 +29,10 @@ mechanism exists.
 
 There is **no data structure** that feeds e_current selection. `explored_entities`
 in `KGEnv` is written and never read. The agent picks its next `e_current` from
-the trajectory text, per §4 of the main spec ("any entity ID that has appeared
-anywhere earlier in this trajectory").
+the trajectory text: any entity id that has appeared anywhere earlier in the
+trajectory is a candidate, with no ranking module.
 
-**Therefore spec §5 is binding on the Observation string.** After a Collect, do
+**Therefore the Observation string is the e_current pool.** After a Collect, do
 **not** list the fan-out members. The Collect observation echoes only the ids the
 agent itself named, plus a bare count:
 
@@ -41,7 +45,7 @@ Bulk-collected entities also get no provenance record and are not added to
 `explored_entities`. They exist only in `R_t`.
 
 When touching the Collect observation format, preserve this. Listing the members
-would satisfy §5 in code while violating it in effect, and would inflate context
+would put every fan-out entity into the e_current pool, and would inflate context
 on wide fan-outs.
 
 ## D2. Replay succeeds but `e` is not in the frontier → keep `e`

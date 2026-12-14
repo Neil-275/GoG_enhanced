@@ -1,4 +1,4 @@
-"""Run the Propose evaluation of docs/eval_plan_wikidata5m.md on family, fb15k_237 and wikidata5m in one process.
+"""Run the Propose evaluation on family, fb15k_237 and wikidata5m in one process.
 
 Per dataset, in order, with the local-push sampler and the gnn_config.py parameters:
     1. calibration    T_predict, and T_propose for the finetune, pretrain and noprior priors (written to

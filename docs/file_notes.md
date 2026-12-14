@@ -60,13 +60,23 @@ Format: `path` — purpose. Gotcha, if any. (YYYY-MM-DD of the last check)
 
 ## Docs and paper
 
-- `docs/New_agent_framework_instruction.md` — spec of Propose/Collect/Finish. Written for `--propose_mode llm`
-  (LLM selects relations, labelled observed/predicted); the main config (`prob`, `--representative_only`) differs. (2026-12-08)
+- `docs/New_agent_framework_instruction.md` — deleted 2026-12-13 (in git history). Question: keep the first
+  Propose/Collect/Finish spec? Chosen: delete. It was written for `--propose_mode llm`; its still-true parts (Predict
+  on every selected slot, `e_current` chosen from the whole trajectory, four scope limits) live in `CLAUDE.md`, and its
+  "no confidence gating" line contradicted `prob` mode's θ. Rejected: keep and fix only `CLAUDE.md` (sections on
+  relation selection, `local_context` and labelling would still mislead); add a scope header (same, more upkeep);
+  move to `docs/archive/` (same reference edits, and leaves a stale file for agents to read). The main config is
+  described in `thesis/paper/sections/methodology.tex`.
 - `docs/Collect_fanout_instruction.md` — settled Collect fan-out decisions D1-D5 and invariants. (2026-12-08)
-- `docs/relation_inference.md` — prior model doc, stale: describes the old single-stage `family` model; the
-  pretrain/finetune split lives in the notebooks. (2026-12-08)
+- Deleted 2026-12-14 (in git history), so agents writing the paper cannot quote them. Question: which docs mislead
+  paper writing? Chosen: delete four. `docs/eval_plan_wikidata5m.md` (2026-11-08 plan, already run; filtered to
+  questions with one dropped edge, against the 2026-12-08 full-test decision); `docs/agent_trajectory_stats.md`
+  (stats on the superseded `20261107` runs, misattributed misses to Evidence Policy); `docs/relation_inference.md`
+  (old single-stage `family` prior; `methodology.tex` "Relation prior" replaces it);
+  `docs/wikidata5m-local-push-memory-proposal.md` (unimplemented, unreferenced). Rejected: moving them to an archive
+  folder, which agents would still find and read.
 - `docs/paper_structure.md` — advisor's hourglass paper structure (Vietnamese). (2026-12-08)
-- `thesis/outline.md` — paper positioning, the four contributions with their claim wording (written / not to be
+- `thesis/outline.md` — paper positioning, the three contributions (Collect fan-out merged into the first, 2026-12-14) with their claim wording (written / not to be
   written), chapter outline mapped to `thesis/paper/sections/*.tex`. Holds no experiment numbers. (2026-12-09)
 - `thesis/experiments.md` — shared protocol, every experiment with status, runs and numbers, open questions
   (Vietnamese). Older history (decisions log before the 2026-12-09 split): `git log --follow`. (2026-12-09)

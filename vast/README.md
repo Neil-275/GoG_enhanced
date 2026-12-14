@@ -1,6 +1,6 @@
 # Chạy eval bundle trên vast.ai
 
-Chạy `notebooks/run_eval_bundle.py` (kế hoạch: `docs/eval_plan_wikidata5m.md`) cho family, fb15k_237 và
+Chạy `notebooks/run_eval_bundle.py` cho family, fb15k_237 và
 wikidata5m trên một máy thuê. Máy vast là máy trắng và bị xóa khi hủy, nên mọi thứ được dựng lại từ GitHub cộng
 một file dữ liệu.
 

@@ -44,17 +44,19 @@ question -> LLM Thought/Action loop (up to --max_steps)
 
 | Before you touch | Read |
 |---|---|
-| The action space, Propose, Predict, or Observation format | [docs/New_agent_framework_instruction.md](docs/New_agent_framework_instruction.md) |
+| The action space, Propose, Predict, or Observation format | `thesis/paper/sections/methodology.tex` for the main config (`prob`; `% src:` comments point at the code), `KGEnv.propose`/`propose_action` for `llm` mode, plus Scope boundaries below |
 | `collect_action`, `_collect_one`, `_trace_path`, `_record_provenance`, the Collect branch in `GoG.py` | [docs/Collect_fanout_instruction.md](docs/Collect_fanout_instruction.md) (decisions D1-D5 and invariants are settled) |
-| `relation_inference/` model, data, or interface | [docs/relation_inference.md](docs/relation_inference.md) (written around `family`; code has moved past it) |
+| `relation_inference/` model, data, or interface | `thesis/paper/sections/methodology.tex`, subsection "Relation prior" (`% src:` comments point at the notebooks and `relation_inference_model.py`) |
 | Writing or editing the paper (`thesis/paper/`), or stating a claim about it | thesis/outline.md (claims and their wording), thesis/conventions.md (writing rules) |
 | Planning, running or reporting an experiment, or quoting any number for the paper | thesis/experiments.md (protocol, runs, results) |
 
 ### Scope boundaries
 
-Spec section 7 fixes the design. Treat each of these as a **scope change to raise with the user** before implementing:
-a `Focus`/`Move` action, confidence gating on Predict, a hard observed-only rule for `e_current`, a corroboration
-requirement before `Collect`, or batched multi-entity Propose.
+Treat each of these as a **scope change to raise with the user** before implementing: a `Focus`/`Move` action, a hard
+observed-only rule for `e_current`, a corroboration requirement before `Collect`, or batched multi-entity Propose. In
+`llm` mode, confidence gating on Predict is also a scope change. In `prob` mode the threshold θ on calibrated `P(e)`
+is the design: the paper's first contribution moves the gate from whether Predict runs to its output (thesis/outline.md),
+so sweeping or changing θ is not a scope change.
 
 ### Deliberately broken or inert
 
@@ -97,7 +99,7 @@ requirement before `Collect`, or batched multi-entity Propose.
 - **Prior models.** `relation_inference` input data was re-split by profile on 2026-10-25; all six
   `relation_inference/model/*_{pretrain,finetune}.pt` files are dated 2026-10-27, so they were retrained after it.
 - **wikidata5m.** `KGEnv` needs `calibration_results_wikidata5m_*_localpush.pkl`, which only the vast.ai run fits
-  (`notebooks/run_eval_bundle.py`, steps in `vast/README.md`; plan in `docs/eval_plan_wikidata5m.md`). Local RAM
+  (`notebooks/run_eval_bundle.py`, steps in `vast/README.md`). Local RAM
   (16 GB) cannot load the graph. `server_wd5m/` (local, gitignored) holds stale copies from an earlier server run; vast.ai pulls code from GitHub.
 
 ## Running
@@ -122,7 +124,8 @@ python -m relation_inference.baseline.eval_prob_propose --dataset family        
   the command line that produced it.
 - `--test` runs the first 3 rows into a fixed filename. `--run_fail_case <path>` reruns ids from a failed-cases JSON.
 - Experiment flags live in the `GoG/GoG.py` argparse block, including `--include_score`, `--representative_only`,
-  `--collect_predict`, `--type_check`, `--direction_blind_observed`, `--collect_fanout_max_hops`, `--ablate_collect`,
+  `--collect_predict`, `--type_check`, `--direction_blind_observed`, `--no-collect_fanout` (Collect adds only named
+  entities; rejects `--collect_predict`), `--collect_fanout_max_hops`, `--ablate_collect`,
   and `--predict_mode {always,trigger,off}` (prob mode only: GNN on every selected slot, only on slots with no
   `G_inc` edge at the node, or never; `off` rejects `--collect_predict`).
 
