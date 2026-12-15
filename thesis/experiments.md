@@ -90,7 +90,8 @@ Chọn: không. Lý do: (1) ba biến thể Predict chọn cùng slot và chỉ 
 chúng (kèm McNemar) đã là tác động của chính sách Predict; (2) Hits@Hard của No-Predict là mức hard answer đến được
 không cần GNN; (3) Propose và GNN đã có đánh giá riêng (đánh giá module, A1 của thí nghiệm sampler); (4) khoảng cách chỉ
 xuất hiện do câu chữ cũ gộp số đo cơ chế với Hits@Hard, đã sửa ở trên. Nếu reviewer hỏi thì tính offline từ
-`predicted_scores` (Collect) và `ranked` (Propose) trong record.
+`predicted_scores` (Collect) và `ranked` (Propose) trong record. Bổ sung 2026-12-15: nguồn của hard answer chỉ viết
+định tính ("hầu hết đến từ", "một phần đến từ"), không kèm số.
 
 <a id="gnn-train-overlap"></a>
 ### Dữ liệu train của GNN trùng cạnh gold của câu test (chốt 2026-12-08)
@@ -260,14 +261,14 @@ gpt-4o-mini), không câu nào lỗi. Mốc "luôn chạy" là run chính `20261
 
 Kết quả:
 
-| Dataset | Biến thể | ts | Hits@Any | Hits@Hard | F1 | GNN/câu | GNN s/câu | Wall s/câu |
-|---|---|---|---|---|---|---|---|---|
-| family | không Predict | `20261129_193357` | 0.646 | 0.056 | 0.405 | 0 | 0 | 7.49 |
-| family | theo trigger | `20261129_190752` | 0.778 | 0.167 | 0.472 | 0.75 | 0.02 | 7.80 |
-| family | luôn chạy | `20261126_104036` | 0.864 | 0.687 | 0.558 | 4.14 | 0.12 | 6.85 |
-| fb15k_237 | không Predict | `20261129_211800` | 0.739 | 0.281 | 0.553 | 0 | 0 | 8.76 |
-| fb15k_237 | theo trigger | `20261129_195857` | 0.933 | 0.493 | 0.733 | 1.27 | 0.21 | 8.72 |
-| fb15k_237 | luôn chạy | `20261126_110356` | 0.928 | 0.704 | 0.734 | 13.89 | 2.57 | 9.49 |
+| Dataset | Biến thể | ts | Hits@Any | Hits@Hard | Precision | Recall | F1 | GNN/câu | GNN s/câu | Wall s/câu |
+|---|---|---|---|---|---|---|---|---|---|---|
+| family | không Predict | `20261129_193357` | 0.646 | 0.056 | 0.544 | 0.351 | 0.405 | 0 | 0 | 7.49 |
+| family | theo trigger | `20261129_190752` | 0.778 | 0.167 | 0.616 | 0.438 | 0.472 | 0.75 | 0.02 | 7.80 |
+| family | luôn chạy | `20261126_104036` | 0.864 | 0.687 | 0.530 | 0.659 | 0.558 | 4.14 | 0.12 | 6.85 |
+| fb15k_237 | không Predict | `20261129_211800` | 0.739 | 0.281 | 0.581 | 0.615 | 0.553 | 0 | 0 | 8.76 |
+| fb15k_237 | theo trigger | `20261129_195857` | 0.933 | 0.493 | 0.757 | 0.808 | 0.733 | 1.27 | 0.21 | 8.72 |
+| fb15k_237 | luôn chạy | `20261126_110356` | 0.928 | 0.704 | 0.705 | 0.867 | 0.734 | 13.89 | 2.57 | 9.49 |
 
 McNemar exact ghép cặp theo id, so với luôn chạy (số câu chỉ luôn-chạy đúng / chỉ biến thể đúng):
 
@@ -282,6 +283,10 @@ McNemar exact ghép cặp theo id, so với luôn chạy (số câu chỉ luôn-
 - Luận điểm "phải gọi GNN ở mọi cặp được chọn" đứng vững trên trục tìm đáp án cứng: trigger mất phần lớn Hits@Hard ở
   cả hai dataset, có ý nghĩa rất mạnh. Family: trigger gần mức không Predict (0.167 so với 0.056), sát mức sàn offline
   0.13. Fb15k: trigger giữ được nhiều hơn (0.493, trên mức sàn 0.37), vì agent tìm lại qua quan hệ khác.
+- Hits@Hard tăng không phải do trả về bừa: F1 của luôn chạy không thua biến thể nào ở cả ba dataset, và kích thước `R_t`
+  gần như không đổi trên fb15k. So với trigger, luôn chạy đổi Precision lấy Recall ở cả ba dataset (Precision / Recall,
+  điểm: family −8.6 / +22.1, fb15k −5.2 / +5.9, wikidata5m −1.4 / +6.8); viết rõ đánh đổi này. Precision trên family có
+  thể bị đánh giá thấp vì gold không đầy đủ.
 - Fb15k: trigger không làm hại Hits@Any và F1 (p = 0.68), với số lượt GNN ít hơn khoảng 11 lần.
 - Không Predict tụt cả Hits@Any trên fb15k (0.928 → 0.739), nên GNN còn đóng góp cho đáp án nói chung. Hits@Hard của
   không Predict khác 0 (0.056 / 0.281) vì hard answer có thể đến qua quan hệ khác, đúng như dự đoán.
@@ -293,12 +298,12 @@ Run (wikidata5m `test_subset_500`): vast.ai 2026-12-03, RTX 3060 6 GB, 62 GiB RA
 (`local_ppr` bật mặc định cho wd5m). Run chính được chạy lại cùng đợt để có `cost`; khớp run cũ `20261117` (0.820 /
 0.736 / 0.726; McNemar 3/2 và 3/3 câu, p = 1). Log và số đo `time -v`: `results/wd5m_vast_logs_20261203/`.
 
-| Biến thể | ts | Hits@Any | Hits@Hard | F1 | GNN/câu | GNN s/câu | Wall s/câu | RAM đỉnh | Thời gian run |
-|---|---|---|---|---|---|---|---|---|---|
-| không Predict | `20261203_075153` | 0.378 | 0.082 | 0.306 | 0 | 0 | 6.27 | 48.1 GB | 64 phút |
-| theo trigger | `20261203_085602` | 0.788 | 0.500 | 0.695 | 0.90 | 0.04 | 5.31 | 48.1 GB | 56 phút |
-| tắt `--collect_predict` | `20261203_095207` | 0.792 | 0.554 | 0.699 | 1.55 | 0.09 | 5.47 | 48.1 GB | 57 phút |
-| luôn chạy (chạy lại) | `20261203_065730` | 0.822 | 0.736 | 0.730 | 2.80 | 0.18 | 5.10 | 48.2 GB | 54 phút |
+| Biến thể | ts | Hits@Any | Hits@Hard | Precision | Recall | F1 | GNN/câu | GNN s/câu | Wall s/câu | RAM đỉnh | Thời gian run |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| không Predict | `20261203_075153` | 0.378 | 0.082 | 0.360 | 0.284 | 0.306 | 0 | 0 | 6.27 | 48.1 GB | 64 phút |
+| theo trigger | `20261203_085602` | 0.788 | 0.500 | 0.749 | 0.687 | 0.695 | 0.90 | 0.04 | 5.31 | 48.1 GB | 56 phút |
+| tắt `--collect_predict` | `20261203_095207` | 0.792 | 0.554 | 0.738 | 0.693 | 0.699 | 1.55 | 0.09 | 5.47 | 48.1 GB | 57 phút |
+| luôn chạy (chạy lại) | `20261203_065730` | 0.822 | 0.736 | 0.735 | 0.755 | 0.730 | 2.80 | 0.18 | 5.10 | 48.2 GB | 54 phút |
 
 Thời gian run gồm khoảng 7 phút load đồ thị (hai đồ thị NetworkX, 4.59M node, 20.5M cạnh). McNemar exact so với luôn
 chạy (chỉ luôn-chạy đúng / chỉ biến thể đúng): không Predict Any 224/2 (p = 5e-64), Hard 328/1 (p = 6e-97); trigger Any
@@ -324,14 +329,14 @@ Script: `scripts/predict_ablation/` (README ở đó); McNemar: `scripts/predict
 <a id="exp-collect-predict"></a>
 ### Predict trong Collect (`--collect_predict`) [xong]
 
-Luận điểm kiểm tra: Predict luôn chạy áp dụng cả cho Collect; GNN trong replay của Collect phục hồi hard answer
+Luận điểm kiểm tra: Predict luôn chạy áp dụng cả cho Collect; bật GNN trong replay của Collect làm Hits@Hard tăng
 ([outline.md](outline.md), đóng góp agent với link prediction là bằng chứng ngang hàng; chuyển từ đóng góp Collect
 sang đó 2026-12-13).
 
 Cách làm: tắt `--collect_predict`, giữ phần còn lại của cấu hình chính. Đây là bước từ mức "replay trên `G_inc`" lên
 mức "replay có Predict" trong phép tách ba mức của Collect (hai mức dưới ở
-[Ablation fan-out của Collect](#exp-fanout)). Chương Results có mục tách đóng góp: agent chọn slot và entity để
-Collect, còn GNN trong Collect phục hồi hard answer (dùng cặp ablation 1126/1109, tức run chính `20261126` so với run
+[Ablation fan-out của Collect](#exp-fanout)). Chương Results có mục tách đóng góp: mức tăng Hits@Hard khi
+bật GNN trong replay của Collect (dùng cặp ablation 1126/1109, tức run chính `20261126` so với run
 tắt `20261109`).
 
 Run: family `20261109_155332`, fb15k_237 `20261109_164147` (lệnh `--representative_only --no-collect_predict
@@ -354,7 +359,8 @@ Kết quả (McNemar exact ghép cặp theo id, so với run chính; số câu c
 
 Đọc kết quả:
 - Tắt GNN trong Collect làm Hits@Hard giảm 41.9 (family), 18.9 (fb15k_237) và 18.2 điểm (wikidata5m), có ý nghĩa
-  rất mạnh ở cả ba dataset: GNN trong Collect phục hồi phần lớn số đáp án cứng mà agent tìm được.
+  rất mạnh ở cả ba dataset. Ở run chính, hầu hết hard answer đến từ cạnh GNN dự đoán (ở Propose và trong replay của
+  Collect), một phần đến từ quan hệ dư thừa còn trong `G_inc`.
 - Hits@Any cũng giảm có ý nghĩa ở cả ba, nhưng ít hơn nhiều (family 14.7 điểm; fb15k_237 2.2 điểm, p = 0.043, sát
   ngưỡng; wikidata5m 3.0 điểm).
 - Family mất nhiều nhất (41.9 so với khoảng 18 điểm ở hai dataset kia); nguyên nhân chưa phân tích.
@@ -661,7 +667,7 @@ Kết quả:
   14541 của fb15k. Không run nào trong bảng chính dùng sampler matrix. Cache local push có namespace theo tham số và
   hash đồ thị.
 
-Script: `scripts/sampler_compare/{a1_gnn_gold_slot,c_cost_per_query}.py` (chưa commit).
+Script: `scripts/sampler_compare/{a1_gnn_gold_slot,c_cost_per_query}.py`.
 
 <a id="exp-theta"></a>
 ### Quét ngưỡng θ [sắp làm]
@@ -707,10 +713,8 @@ agent với link prediction; gộp vào đóng góp đó 2026-12-14, nên đây 
   với một hệ thống vốn không có fan-out, nhưng hai mức khác nhau cả ở prompt).
 - Đại lượng đo: Hits@Any, Recall, Precision, F1 và McNemar Hits@Any ghép cặp theo id, so mức 1 với mức 2. Fan-out tác
   động lên câu nhiều đáp án, nên kỳ vọng nằm ở Recall và Hits@Any; Precision có thể giảm. Hits@Hard của mức 1 có thể
-  thấp hơn mức 2 trên fb15k dù cạnh gold đã bị xóa khỏi `G_inc`: ở mức 2, 102/278 câu trúng hard trên fb15k (family
-  5/53) có hard answer mà agent chưa từng gọi tên trong `Collect[...]`/`Finish[...]`, tức hard answer vào qua frontier
-  trên `G_inc` theo quan hệ dư thừa (đo 2026-12-14 trên run `20261109_164147` và `20261109_155332`). Phần chênh Hits@Hard
-  này không tính là phục hồi cạnh thiếu. Trên family,
+  thấp hơn mức 2 dù cạnh gold đã bị xóa khỏi `G_inc`, vì hard answer thường vẫn đến được qua quan hệ dư thừa
+  ([Sự thật về benchmark](#benchmark-facts)); phần chênh này không tính là phục hồi cạnh thiếu. Trên family,
   gold không đầy đủ nên Precision của fan-out bị đánh giá thấp; kiểm với `knowledge_graph_complete.tsv` trước khi kết
   luận về Precision.
 - Đọc kết quả. Mức 2 hơn mức 1 có ý nghĩa ở Recall/Hits@Any và F1 không giảm: ủng hộ thành phần fan-out. Recall tăng

@@ -62,8 +62,8 @@ observed, không phân biệt (cấu hình `--representative_only` gộp chung m
 là đóng góp chính: **agent pipeline xử lý incomplete KG**.
 
 **Bằng chứng.** [Predict tắt, theo trigger, luôn chạy](experiments.md#exp-predict);
-[Predict trong Collect](experiments.md#exp-collect-predict) (agent chọn slot và entity để Collect, GNN trong replay
-phục hồi hard answer); [So sánh chính với baseline](experiments.md#exp-main);
+[Predict trong Collect](experiments.md#exp-collect-predict) (bật GNN trong replay làm Hits@Hard tăng có ý nghĩa trên cả
+ba dataset, McNemar); [So sánh chính với baseline](experiments.md#exp-main);
 [Hiệu năng và chi phí](experiments.md#exp-efficiency);
 [Quét ngưỡng θ](experiments.md#exp-theta); sự thật về benchmark ở
 [experiments.md](experiments.md#benchmark-facts). Thành phần Collect fan-out:
@@ -99,8 +99,9 @@ phục hồi hard answer); [So sánh chính với baseline](experiments.md#exp-m
 - Thu thập theo relation path là đóng góp mới (2026-12-14).
 - "Fan-out phục hồi cạnh bị xóa" (2026-12-14): replay trên `G_inc` không đi qua cạnh gold. Fan-out vẫn đưa được hard
   answer vào `R_t` qua quan hệ khác còn trong `G_inc` (quan hệ ngược chiều trên family, quan hệ song song trên fb15k),
-  nên phần Hits@Hard tăng nhờ replay trên `G_inc` đến từ quan hệ dư thừa của BRINK; số ở
-  [Ablation fan-out của Collect](experiments.md#exp-fanout). Chỉ GNN trong replay mới tính là phục hồi cạnh thiếu.
+  nên phần Hits@Hard tăng nhờ replay trên `G_inc` đến từ quan hệ dư thừa của BRINK
+  ([sự thật về benchmark](experiments.md#benchmark-facts)). Phục hồi cạnh thiếu là phần của GNN, ở cả Propose
+  lẫn replay của Collect.
 
 **Quyết định:**
 - **Collect fan-out gộp vào đóng góp này (2026-12-14).** Câu hỏi: fan-out theo đường quan hệ có đứng thành một đóng góp
@@ -229,7 +230,9 @@ Mục đích: ba bước của khung đồng hồ cát.
 Ý chính:
 - B1 Bối cảnh: agent KGQA; KG thực tế luôn thiếu; IKGQA; BRINK ẩn danh entity.
 - B2 Khoảng trống: (a) bù bằng LLM/văn bản ngoài không tin cậy khi ẩn danh; (b) link predictor theo trigger thất bại
-  vì chỗ khuyết không quan sát được; (c) GNN toàn đồ thị không mở rộng lên KG lớn.
+  vì chỗ khuyết không quan sát được; (c) GNN toàn đồ thị không mở rộng lên KG lớn; (d) LLM chọn trong các quan hệ đang
+  có ở entity, nên một quan hệ bị thiếu hoàn toàn không bao giờ được chọn (cần kiểm citation). Ứng với đóng góp: (a),
+  (b) → 1; (d) → 2; (c) → 3.
 - B3 Lấp khoảng trống: PCF-Agent, ba đóng góp ([đóng góp 1](#contrib-1) đến [3](#contrib-3)), tóm tắt kết quả, cấu trúc bài.
 
 ### 2. Literature Review  file: sections/literature_review.tex  [chưa viết]
