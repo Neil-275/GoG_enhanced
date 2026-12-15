@@ -1,4 +1,122 @@
-% Literature Review. Status and plan: ../../outline.md, "2. Literature Review".
+% =====================================================================
+% Section 2: Literature Review. Draft 2 (2026-12-15), revised after the scoping review
+% ../../review/literature_review_2026-12-15.md (XoG published; JCQL, GLOW, IDLC, KGFR, relation-recommendation work
+% added). Plan: ../../outline.md "2. Literature Review". Citations: ../references.bib.
+% Each claim about another work is backed by the text named in its "% src:" comment; remove before submission.
+% =====================================================================
 \section{Literature Review}
 \label{sec:literature_review}
-TODO.
+
+\subsection{Agentic Question Answering over Knowledge Graphs}
+\label{sec:related:agentic}
+
+LLM-based KGQA methods differ mainly in how much control the model has over retrieval. StructGPT provides interfaces
+through which the LLM iteratively extracts evidence from structured data and then reasons over
+it~\cite{structgpt}. Think-on-Graph (ToG) treats the LLM as an agent that runs a beam search over entities and
+relations~\cite{tog}. Plan-on-Graph (PoG) decomposes the question into sub-objectives and uses memory and reflection
+to broaden or correct its reasoning paths~\cite{pog}. Reasoning on Graphs (RoG) instead trains the LLM to plan relation
+paths that are then grounded in the graph~\cite{rog}. In LLM--KGFR, the LLM queries a structured retriever that is
+designed to generalise to unseen graphs and limits propagation through high-degree nodes to handle large
+graphs~\cite{kgfr}. Our agent follows the ReAct pattern of interleaved reasoning and actions~\cite{react}. These
+methods mainly assume that the facts needed for an answer can be reached through existing edges, so a missing edge
+leaves them with a detour or a dead end.
+% src kgfr: abstract (IEEE TKDE 38(10), 2026).
+
+\subsection{Question Answering over Incomplete Knowledge Graphs}
+\label{sec:related:incomplete}
+
+Incompleteness was studied before LLM agents, for instance by fusing a partial knowledge base with
+text~\cite{graftnet} or by ranking answers with knowledge graph embeddings~\cite{embedkgqa}. Among LLM-based methods,
+Generate-on-Graph (GoG) lets the LLM act both as the agent and as a source of knowledge: when exploration does not
+yield what is needed, it generates new factual triples~\cite{gog}. GoG also introduced incomplete versions of WebQSP
+and CWQ, built by randomly dropping a fraction of the triples on the gold relation path of each question. Debate over
+Mixed-knowledge (DoM) combines a graph agent with a text-retrieval agent under a judge~\cite{dom}, and IDLC organises
+several agents that describe structural gaps as retrieval goals and is trained with reinforcement
+learning~\cite{idlc}. GoG and DoM fill gaps from a source outside the graph, namely the parametric knowledge of the LLM
+or a text corpus.
+% src gog: arXiv 2404.14741 Sec. 4.2, Algorithm 1, Table 2 (IKG-20/40/60/80%). dom: arXiv 2511.12208 Sec. 1.
+% src idlc: abstract only (EMNLP 2026); do not describe it further without reading the full text.
+
+BRINK mines logical rules to remove triples that remain inferable from the rest of the graph, and by default masks
+entity names~\cite{brink}. Its evaluation shows that current systems have limited ability to reason over missing
+knowledge, that they benefit substantially from textual entity labels, and that methods trained on the benchmark's
+training split, such as RoG and GNN-RAG, are more robust than untrained ones. GR-Agent addresses the same setting
+without task-specific training: the agent explores relation paths, grounds them into reasoning paths, and keeps a
+memory of the supporting evidence~\cite{gragent}. It recovers an answer through alternative paths that exist in the
+observed graph.
+% src brink: arXiv 2508.08344v4 Sec. 5.2 and App. F (RoG, G-Retriever, GNN-RAG trained on the 8:1:1 split).
+
+\subsection{Link Prediction inside LLM-Based Question Answering}
+\label{sec:related:lpqa}
+
+A third line of work recovers the missing fact with a link predictor. El~Khatib outlines the integration of link
+prediction tools into LLM-based KGQA~\cite{elkhatib2025}. Explore-over-Graph (XoG) develops this
+idea~\cite{xog}. For the current entity, it adds to the observed relations those that frequently co-occur with the
+entity's type, lets the LLM prune this set, retrieves tail entities for each remaining relation with ComplEx
+embeddings~\cite{complex}, and lets the LLM prune the entities as well. It is evaluated on the incomplete versions of
+WebQSP and CWQ and on the Wikidata5M part of BRINK with textual entity labels. JCQL adds a knowledge-base completion
+model to the action space of an LLM agent: the agent decides when to call it and for which entity and
+relation, and the completion model is in turn fine-tuned on the agent's reasoning paths~\cite{jcql}. GLOW serialises
+the top-$k$ candidate answers of a pre-trained graph neural network, together with relevant facts, into the prompt of
+an LLM~\cite{glow}.
+% src xog: arXiv 2609.39786v2 Sec. 3 (relation selection, bucketed LLM pruning, ComplEx via LibKGE), Sec. 4, Table 5
+%      (BRINK, F1 only, entity text labels). jcql: arXiv 2604.05875 Sec. 3.2-3.3 (action complete(entity, relation)),
+%      Sec. 4 (WebQSP/CWQ with 30% and 50% KB). glow: abstract and Sec. 1.
+
+\sysname{} shares the premise that missing facts should be inferred from graph structure, and, like XoG, it queries the
+predictor for every relation it selects rather than deciding whether prediction is needed. It differs in four
+respects. The relations and directions to query are chosen without the LLM, by combining question relevance with a
+prior over which of them is missing an edge. Predictions are filtered by a threshold on calibrated probabilities
+rather than by the LLM. Prediction is also applied at every hop when the answers along a relation path are collected.
+Finally, we test the trigger-based alternative directly, by comparing prediction on every selected relation with
+prediction only where the entity has no edge of that relation and direction. The supervision also differs. XoG trains
+its embeddings on the observed graph and GR-Agent trains nothing, whereas \sysname{} trains its link predictor on the
+removed edges of the training questions and fine-tunes its prior on them, as the trained methods evaluated in BRINK
+use the training split.
+% NOTE for authors: XoG reports only F1 on BRINK Wikidata5M with entity text labels and full test; our setup masks
+% entities and uses a 500-question subset, so the numbers are not comparable. Do not put them in one table without a
+% rerun.
+
+\subsection{Link Prediction and Missing Relations on Knowledge Graphs}
+\label{sec:related:linkprediction}
+
+Link prediction answers a query $(h, r, ?)$ for a fact absent from the graph. Embedding models such as
+TransE~\cite{transe} and ComplEx~\cite{complex} score triples from learned entity and relation vectors. Graph neural
+networks instead propagate relation-aware messages over the graph~\cite{rgcn}. Path-oriented variants such as
+NBFNet~\cite{nbfnet}, RED-GNN~\cite{redgnn} and AdaProp~\cite{adaprop} build representations relative to the query
+entity, from the paths or relational subgraphs that start at it.
+
+Link prediction assumes that the relation of the query is given. A related task asks which relations an entity is
+missing. SchemaTree recommends properties for a Wikidata item from the properties it already has~\cite{schematree},
+Recoin compares an item with items of the same class to flag properties that are likely
+missing~\cite{recoin}, and relation set completion learns patterns among an entity's observed relations to infer the
+missing ones~\cite{relsetc}. The relation prior of \sysname{} addresses the same question for a slot, a relation with
+a direction, using the entity's count of edges in each slot, and is combined with the relevance of the slot to the
+question.
+% src schematree, recoin: abstracts and Crossref metadata (checked 2026-12-15). relsetc: arXiv 2606.29860 abstract.
+
+Propagating over the whole graph becomes expensive as the graph grows. One-shot-subgraph reasoning first samples a
+single query-dependent subgraph with personalised PageRank (PPR) and then runs the predictor on that subgraph
+only~\cite{zhou2024oneshot}. We adopt this predictor. Its sampler, as released, reads PPR scores computed in advance,
+which is impractical when an agent may query any of millions of entities. Local push approximates a PPR vector by
+touching only the neighbourhood that carries its mass~\cite{andersen2006local}, and push-based approximations have
+also been used to scale other graph neural networks~\cite{pprgo}. We use it to compute PPR for an entity when the
+entity is first queried.
+
+\subsection{Combining LLMs with Graph Predictors, and Adaptive Retrieval}
+\label{sec:related:hybrid}
+
+LLMs and graph models have been combined in many ways~\cite{pan2024roadmap}. In GNN-RAG, for example, a graph neural
+network retrieves answer candidates from a question subgraph, and the paths leading to them are verbalised for the
+LLM~\cite{gnnrag}. The network there selects among entities that are already connected to the question, whereas the
+predictor in \sysname{} proposes facts that the observed graph does not contain. Retrieving every entity that a relation
+path reaches from the topic entity, which \sysname{} uses to collect sibling answers, is how RoG grounds its planned
+paths~\cite{rog}.
+
+Deciding when to consult an external source is the subject of adaptive retrieval. FLARE retrieves during generation
+when the model is uncertain about what it is about to write~\cite{flare}, Self-RAG learns to signal when retrieval is
+needed~\cite{selfrag}, and Adaptive-RAG selects a retrieval strategy according to question
+complexity~\cite{adaptiverag}. In these methods the signal comes from the question or from the model's own output. A
+fact missing from a knowledge graph need not leave such a signal, especially when the entity still has other edges of
+the same relation. \sysname{} therefore does not decide whether to predict. It decides which relations and directions
+to predict for, and which predictions to keep.

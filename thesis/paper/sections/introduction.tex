@@ -1,4 +1,87 @@
-% Introduction. Status and plan: ../../outline.md, "1. Introduction".
+% =====================================================================
+% Section 1: Introduction. Draft 2 (2026-12-15): three contributions (Collect merged into the first, outline.md
+% 2026-12-14); niche placed against XoG, JCQL and GLOW after ../../review/literature_review_2026-12-15.md.
+% Plan: ../../outline.md "1. Introduction"; three steps of docs/paper_structure.md
+% (territory, niche, occupying the niche). Claim wording limits: outline.md.
+% Numbers: ../../experiments.md; "% src:" comments must be removed before submission.
+% =====================================================================
 \section{Introduction}
 \label{sec:introduction}
-TODO.
+
+% ---------- Step 1: establishing a territory ----------
+Knowledge graph question answering (KGQA) answers natural-language questions with facts stored as entities and
+relations. Recent work increasingly casts it as an agent task: a large language model (LLM) explores the graph step by
+step, choosing which relations to follow and when it has enough evidence to answer~\cite{structgpt,tog,pog,rog}. This
+combines the language understanding of LLMs with knowledge that is explicit and can be inspected and
+edited~\cite{pan2024roadmap}. Most of this work, however, is evaluated on graphs that contain the facts supporting each
+answer. Real knowledge graphs are incomplete, and when a supporting fact is absent, an agent that can only traverse
+existing edges has to find another route or fail~\cite{gog,brink}.
+
+The BRINK benchmark isolates this setting~\cite{brink}. It removes the triple that directly supports an answer, keeps
+other evidence from which that answer can be inferred, and by default replaces entity names with random identifiers,
+so that a system cannot fall back on what the LLM memorised about the entities. Under these conditions, the
+performance of existing retrieval-augmented systems over knowledge graphs degrades
+markedly~\cite{brink,gragent}.
+
+% ---------- Step 2: establishing a niche ----------
+Existing remedies leave three problems open. First, one line of work supplies the missing knowledge from the LLM
+itself or from external text~\cite{gog,dom}. With masked entities, the LLM has no name through which to recall a fact,
+and relevant text cannot be assumed to exist. A link predictor, which infers missing triples from graph structure, is
+a natural alternative, and it has recently been combined with LLM
+reasoning~\cite{elkhatib2025,xog,jcql,glow}. Second, such a combination must decide what to ask the predictor, namely
+which relation and in which direction, and which of its predictions to trust. Existing combinations leave both
+decisions to the LLM: it chooses when to call the predictor and for which relation~\cite{jcql}, or it prunes the
+candidate relations and then the predicted entities~\cite{xog}. A natural rule is to ask only where a relation
+appears to be missing, but a gap is rarely visible: in the BRINK test sets, the topic entity still has another edge of
+the removed relation and direction in 83\% of Family and 72\% of FB15k-237 questions.
+% src: experiments.md "Sự thật về benchmark" (165/198, 391/540, measured 2026-11-27).
+Third, an agent may query the predictor at any entity that it reaches. Predictors that restrict message passing to a
+query-dependent subgraph scale to large graphs~\cite{zhou2024oneshot}, but if the underlying PageRank scores must be
+precomputed, they are needed for every entity in the graph.
+
+% ---------- Step 3: occupying the niche ----------
+This paper asks how an LLM agent should use a link predictor when it cannot know where the graph is incomplete. We
+propose \sysname{}, an agent with three actions. \emph{Propose} examines one entity: it selects the relations and
+directions that are both relevant to the agent's sub-question and likely to be incomplete, and returns candidates
+from observed edges together with predicted ones. \emph{Collect} adds an entity to the answer set and recovers the
+other entities that share its relation path. \emph{Finish} ends the episode. The link predictor runs on every relation
+and direction that Propose selects, so the design does not assume where the gap is; a threshold on calibrated
+probabilities filters its output instead of a trigger deciding whether to call it. The predictor and the relation
+prior used by Propose are trained on each benchmark's graph and training questions.
+
+Our contributions are as follows.
+\begin{itemize}
+  \item \textbf{An agent that treats link prediction as ordinary evidence.} The predictor runs wherever the agent
+    follows an edge: on every relation and direction that Propose selects, and at every hop when Collect replays the
+    relation path of a collected answer to gather the other answers that share it. The filter sits at the output, a
+    threshold on calibrated probabilities, and predicted entities enter the same evidence space as observed ones
+    (Sections~\ref{sec:method:overview} and~\ref{sec:method:collect}). Compared with a structural trigger that predicts
+    only where the entity has no edge of the selected relation and direction, this recovers the answer behind the
+    missing fact far more often on all three knowledge graphs.
+  \item \textbf{Probabilistic Propose without LLM calls.} The choice of relation and direction combines relevance to
+    the sub-question with a structural prior over which of them is missing an edge, and is multiplied by the link
+    predictor's distribution over entities; both probabilities are temperature-scaled
+    (Section~\ref{sec:method:propose}).
+  \item \textbf{Scaling to Wikidata5M.} We replace the sampler of an existing subgraph-based link
+    predictor~\cite{zhou2024oneshot} with local push~\cite{andersen2006local}, which removes the full-graph PageRank
+    precomputation and bounds the subgraph size, with no loss in prediction quality on Family and FB15k-237
+    (Section~\ref{sec:method:predict}).
+\end{itemize}
+
+On the three knowledge graphs of BRINK, \sysname{} recovers the answer whose supporting triple was removed
+(Hits@Hard) for 0.69, 0.70 and 0.74 of the questions on Family, FB15k-237 and a 500-question subset of Wikidata5M,
+against 0.18, 0.31 and 0.47 for the strongest LLM-agent baseline that we ran, GR-Agent~\cite{gragent}. Without link prediction, Hits@Hard
+falls to 0.06, 0.28 and 0.08; predicting only where an entity has no edge of the selected relation and direction
+reaches 0.17, 0.49 and 0.50.
+% src: experiments.md "So sánh chính với baseline" (GR-Agent reruns) and "Predict tắt, theo trigger, luôn chạy"
+%      (runs 20261126, 20261129, 20261203). Update if any of these runs is replaced.
+% OPEN (review 2026-12-15, Sec. 5): (1) trained baselines RoG and GNN-RAG are not in the comparison yet; BRINK's own
+%      figures give them higher Hits@Any and F1 than ours on Family, so do not write "outperforms all baselines" until
+%      they are in Results. (2) Our GR-Agent rerun differs from its published numbers (Family Hits@Any 0.58 vs 0.80).
+%      (3) The StructGPT/ToG/PoG numbers of the old draft match GR-Agent's published figures; settle their source
+%      before quoting any of them here.
+
+The rest of the paper is organised as follows. Section~\ref{sec:literature_review} reviews related work,
+Section~\ref{sec:method} presents \sysname{} and the experimental setup, Section~\ref{sec:results} reports the
+results, Section~\ref{sec:discussion} discusses their implications and limitations, and
+Section~\ref{sec:conclusion} concludes.

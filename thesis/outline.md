@@ -222,7 +222,7 @@ Acknowledgements và References nằm trong `paper/main.tex`.
 
 Mục đích: vấn đề → phương pháp → phát hiện chính → kết luận.
 
-### 1. Introduction  file: sections/introduction.tex  [chưa viết]
+### 1. Introduction  file: sections/introduction.tex  [nháp 2026-12-13]
 
 Mục đích: ba bước của khung đồng hồ cát.
 
@@ -232,12 +232,20 @@ Mục đích: ba bước của khung đồng hồ cát.
   vì chỗ khuyết không quan sát được; (c) GNN toàn đồ thị không mở rộng lên KG lớn.
 - B3 Lấp khoảng trống: PCF-Agent, ba đóng góp ([đóng góp 1](#contrib-1) đến [3](#contrib-3)), tóm tắt kết quả, cấu trúc bài.
 
-### 2. Literature Review  file: sections/literature_review.tex  [chưa viết]
+### 2. Literature Review  file: sections/literature_review.tex  [nháp 2026-12-13]
 
 Ý chính: 2.1 Agentic KGQA; 2.2 IKGQA và BRINK; 2.3 GNN link prediction, one-shot subgraph, local push PPR; 2.4 LLM kết
 hợp GNN; adaptive retrieval.
 
-Còn mở: citation chưa kiểm chứng; chưa có file `.bib`.
+Citation đã kiểm tra 2026-12-13, ở `paper/references.bib`.
+
+Còn mở:
+- **Công trình gần nhất (tìm thấy 2026-12-13): XoG**, preprint arXiv:2609.39786 (El Khatib, Difallah; v2 2026-10-03),
+  và bản ngắn CIKM'25 của El Khatib. XoG là agent cho KGQA trên KG khuyết, gọi link predictor (embedding ComplEx) cho
+  mọi quan hệ được chọn, không trigger, và đánh giá trên BRINK. Vì vậy "agent LLM dùng link predictor" và "Predict
+  không cần trigger" không còn là điểm mới riêng. Bản nháp phân biệt bằng: chọn (quan hệ, hướng) không dùng LLM, có
+  prior; lọc bằng ngưỡng θ đã calibrate; Predict trong Collect. Cần chốt: có đổi câu chữ đóng góp 1 không, và có thêm
+  XoG vào baseline không.
 
 ### 3. Methodology  file: sections/methodology.tex  [nháp]
 

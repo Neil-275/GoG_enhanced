@@ -1,0 +1,752 @@
+{
+ "gog": {
+  "when": "2026-12-15T10:20:34",
+  "records": 1,
+  "citing": [
+   {
+    "title": "Graph Retrieval-Augmented Generation: A Survey",
+    "year": 2025,
+    "doi": "https://doi.org/10.1145/3777378",
+    "venue": "ACM Transactions on Information Systems"
+   },
+   {
+    "title": "Rethinking the Bounds of LLM Reasoning: Are Multi-Agent Discussions the Key?",
+    "year": 2024,
+    "doi": "https://doi.org/10.18653/v1/2024.acl-long.331",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "Large Language Models Can Learn Temporal Reasoning",
+    "year": 2024,
+    "doi": "https://doi.org/10.18653/v1/2024.acl-long.563",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "Knowledge Graphs, Large Language Models, and Hallucinations: An NLP Perspective",
+    "year": 2024,
+    "doi": "https://doi.org/10.1016/j.websem.2024.100844",
+    "venue": "Journal of Web Semantics"
+   },
+   {
+    "title": "Agent KB: Leveraging Cross-Domain Experience for Agentic Problem Solving",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2507.06229",
+    "venue": "arXiv"
+   },
+   {
+    "title": "FlowBench: Revisiting and Benchmarking Workflow-Guided Planning for LLM-based Agents",
+    "year": 2024,
+    "doi": "https://doi.org/10.18653/v1/2024.findings-emnlp.638",
+    "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+   },
+   {
+    "title": "EvoAgentX: An Automated Framework for Evolving Agentic Workflows",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.emnlp-demos.47",
+    "venue": "Conference on Empirical Methods in Natural Language Processing: System Demonstrations (EMNLP)"
+   },
+   {
+    "title": "Practices, opportunities and challenges in the fusion of knowledge graphs and large language models",
+    "year": 2025,
+    "doi": "https://doi.org/10.3389/fcomp.2025.1590632",
+    "venue": "Frontiers in Computer Science"
+   },
+   {
+    "title": "Incomplete graph learning: A comprehensive survey",
+    "year": 2025,
+    "doi": "https://doi.org/10.1016/j.neunet.2025.107682",
+    "venue": "Neural Networks"
+   },
+   {
+    "title": "Graph2text or Graph2token: A Perspective of Large Language Models for Graph Learning",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3786600",
+    "venue": "ACM Transactions on Information Systems"
+   },
+   {
+    "title": "What Breaks Knowledge Graph based RAG? Benchmarking and Empirical Insights into Reasoning under Incomplete Knowledge",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/v1/2026.eacl-long.114",
+    "venue": "Conference of the European Chapter of the Association for Computational Linguistics"
+   },
+   {
+    "title": "Ctrl-G: Controlling Structural and Interaction Exposure in Knowledge Graph Augmented LLM Reasoning",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2601.08739",
+    "venue": "arXiv"
+   },
+   {
+    "title": "EarthSE: A Benchmark for Evaluating Earth Scientific Exploration Capability of LLMs",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2505.17139",
+    "venue": "International Conference on Learning Representations"
+   },
+   {
+    "title": "Agentic AI systems: A systematic survey of multi-agent architectures, cognitive foundations, interaction, explainability, security, and performance evaluation",
+    "year": 2026,
+    "doi": "https://doi.org/10.1016/j.neucom.2026.134049",
+    "venue": "Neurocomputing"
+   },
+   {
+    "title": "MultiHal: Multilingual Dataset for Knowledge-Graph Grounded Evaluation of LLM Hallucinations",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2505.14101",
+    "venue": "International Conference on Machine Learning"
+   },
+   {
+    "title": "Relink: Constructing Query-Driven Evidence Graph On-the-Fly for GraphRAG",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i37.40382",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "Search-on-Graph: Iterative Informed Navigation for Large Language Model Reasoning on Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3770855.3817964",
+    "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+   },
+   {
+    "title": "A Survey on Evaluating Quality and Trustworthiness in LLM-Generated Data",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2601.17717",
+    "venue": "Transactions on machine learning research"
+   },
+   {
+    "title": "Plan Then Retrieve: Reinforcement Learning-Guided Complex Reasoning over Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3774904.3792191",
+    "venue": "International World Wide Web Conference (WWW)"
+   },
+   {
+    "title": "Debate over Mixed-knowledge: A Robust Multi-Agent Reasoning Framework for Incomplete Knowledge Graph Question Answering",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i18.38559",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "GraphWalker: Agentic Knowledge Graph Question Answering via Synthetic Trajectory Curriculum",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2603.28533",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Towards Open-World Retrieval-Augmented Generation on Knowledge Graph: A Multi-Agent Collaboration Framework",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3774904.3792389",
+    "venue": "International World Wide Web Conference (WWW)"
+   },
+   {
+    "title": "Privacy-protected Retrieval-Augmented Generation for Knowledge Graph Question Answering",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i38.40534",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "Task-Aware Retrieval Augmentation for Dynamic Recommendation",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i18.38609",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "Human Cognition Inspired RAG with Knowledge Graph for Complex Problem Solving",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i36.40291",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "On the Structural Memory of LLM Agents",
+    "year": 2024,
+    "doi": "https://doi.org/10.48550/arxiv.2412.15266",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Synergistic Joint Model of Knowledge Graph and LLM for Enhancing XAI-Based Clinical Decision Support Systems",
+    "year": 2025,
+    "doi": "https://doi.org/10.3390/math13060949",
+    "venue": "Mathematics"
+   },
+   {
+    "title": "GIVE: Structured Reasoning of Large Language Models with Knowledge Graph Inspired Veracity Extrapolation",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2410.08475",
+    "venue": "International Conference on Machine Learning"
+   },
+   {
+    "title": "Diagnosing and Addressing Pitfalls in KG-RAG Datasets: Toward More Reliable Benchmarking",
+    "year": 2025,
+    "doi": "https://doi.org/10.52202/085713-2274",
+    "venue": "neural information processing systems"
+   },
+   {
+    "title": "GraphMaster: Automated Graph Synthesis via LLM Agents in Data-Limited Environments",
+    "year": 2025,
+    "doi": "https://doi.org/10.52202/085713-3462",
+    "venue": "neural information processing systems"
+   },
+   {
+    "title": "Way to Specialist: Closing Loop Between Specialized LLM and Evolving Domain Knowledge Graph",
+    "year": 2025,
+    "doi": "https://doi.org/10.1145/3690624.3709187",
+    "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+   },
+   {
+    "title": "A survey of large language models for data challenges in graphs",
+    "year": 2025,
+    "doi": "https://doi.org/10.1016/j.eswa.2025.129643",
+    "venue": "Expert Systems with Applications"
+   },
+   {
+    "title": "Last Layer Logits to Logic: Empowering LLMs with Logic-Consistent Structured Knowledge Reasoning",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.emnlp-main.120",
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+   },
+   {
+    "title": "Beyond Chains: Bridging Large Language Models and Knowledge Bases in Complex Question Answering",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i41.40829",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "Joint Knowledge Base Completion and Question Answering by Combining Large Language Models and Small Language Models",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/v1/2026.acl-long.1704",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "Integrating graphs, large language models, and agents: Reasoning and retrieval",
+    "year": 2026,
+    "doi": "https://doi.org/10.1016/j.inffus.2026.104586",
+    "venue": "Information Fusion"
+   },
+   {
+    "title": "CoG: Controllable Graph Reasoning via Relational Blueprints and Failure-Aware Refinement over Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/v1/2026.acl-long.708",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "Leveraging LLM-GNN Integration for Open-World Question Answering over Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/v1/2026.eacl-long.26",
+    "venue": "Conference of the European Chapter of the Association for Computational Linguistics"
+   },
+   {
+    "title": "RADAR: Redundancy-Aware Diffusion for Multi-Agent Communication Structure Generation",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2605.09907",
+    "venue": "International Conference on Machine Learning"
+   },
+   {
+    "title": "Advancing Multi-Agent RAG Systems with Minimalist Reinforcement Learning",
+    "year": 2026,
+    "doi": "https://doi.org/10.65109/qcqc1144",
+    "venue": "Adaptive Agents and Multi-Agents Systems"
+   },
+   {
+    "title": "Prompting Large Language Models with Partial Knowledge for Answering Questions with Unseen Entities",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3847674",
+    "venue": "ACM Transactions on Information Systems"
+   },
+   {
+    "title": "Knowledge-enhanced AI models for domain-specific application: a survey",
+    "year": 2026,
+    "doi": "https://doi.org/10.1007/s11432-025-4635-0",
+    "venue": "Science China Information Sciences"
+   },
+   {
+    "title": "Self-Correction Distillation for Structured Data Question Answering",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i19.38697",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "ODA: Observation-Driven Agent for integrating LLMs and Knowledge Graphs",
+    "year": 2024,
+    "doi": "https://doi.org/10.18653/v1/2024.findings-acl.442",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "ReKG-MCTS: Reinforcing LLM Reasoning on Knowledge Graphs via Training-Free Monte Carlo Tree Search",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-acl.484",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "HetGCoT: Heterogeneous Graph-Enhanced Chain-of-Thought LLM Reasoning for Academic Question Answering",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-emnlp.864",
+    "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+   },
+   {
+    "title": "Enhancing graph multi-hop reasoning for question answering with LLMs: An approach based on adaptive path generation",
+    "year": 2025,
+    "doi": "https://doi.org/10.1007/s10844-025-00945-5",
+    "venue": "Journal of Intelligent Information Systems"
+   },
+   {
+    "title": "RebuttalAgent: Strategic Persuasion in Academic Rebuttal via Theory of Mind",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2601.15715",
+    "venue": "International Conference on Learning Representations"
+   },
+   {
+    "title": "Claim Knowledge Graph Construction and GraphRAG-Based Question-Answering System",
+    "year": 2026,
+    "doi": "https://doi.org/10.3390/buildings16040845",
+    "venue": "Buildings"
+   },
+   {
+    "title": "Generating Multi-Modal Knowledge Clues as an Image: Toward Improving Image-Sequence Reasoning With Assisted Visual Input",
+    "year": 2026,
+    "doi": "https://doi.org/10.1109/tcsvt.2026.3676204",
+    "venue": "IEEE Transactions on Circuits and Systems for Video Technology"
+   },
+   {
+    "title": "Code-on-Graph: Iterative Programmatic Reasoning via Large Language Models on Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2606.03705",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Knowledge graph-driven question answering for prefabricated building quality management through natural language processing and transfer learning",
+    "year": 2025,
+    "doi": "https://doi.org/10.1108/ecam-02-2025-0298",
+    "venue": "Engineering Construction & Architectural Management"
+   },
+   {
+    "title": "Extending Complex Logical Queries on Uncertain Knowledge Graphs",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.acl-long.645",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "Hybrid Fact-Checking that Integrates Knowledge Graphs, Large Language Models, and Search-Based Retrieval Agents Improves Interpretable Claim Verification",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.winlp-main.19",
+    "venue": "Widening NLP Workshop (WiNLP)"
+   },
+   {
+    "title": "KnowPath: Knowledge-enhanced Reasoning via LLM-generated Inference Paths over Knowledge Graphs",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2502.12029",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Digest the Knowledge: Large Language Models empowered Message Passing for Knowledge Graph Question Answering",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.acl-long.750",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "Failure is Feedback: History-Aware Backtracking for Agentic Traversal in Multimodal Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2602.03432",
+    "venue": "International Conference on Machine Learning"
+   },
+   {
+    "title": "Differentially Private Graph Learning: A Survey",
+    "year": 2026,
+    "doi": "https://doi.org/10.53941/tgina.2026.100001",
+    "venue": "Transactions on Graph Intelligence and Network Applications"
+   },
+   {
+    "title": "Topology-Aware Reasoning over Incomplete Knowledge Graph with Graph-Based Soft Prompting",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2604.12503",
+    "venue": "arXiv"
+   },
+   {
+    "title": "GraphSteal: Structural Knowledge Stealing from Graph RAG via Traversal Reconstruction",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2605.28645",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Faico: Faithful and Complete Knowledge Graph Augmented Reasoning",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3770854.3780336",
+    "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+   },
+   {
+    "title": "Discovering Efficient and Explainable Communication Topologies for LLM-based Multi-Agent Systems via Causal Inference",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2608.12921",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Towards LLM-KG Symbiosis for Reducing Factual Hallucinations",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2612.01543",
+    "venue": "CEUR Workshop Proceedings"
+   },
+   {
+    "title": "Knowledge Graphs as Files: An Agent Harness Where Tool Creation and Tool Use Co-Evolve",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2610.18616",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Plan-Answer-Refine-on-Graph: Structured Planning and Self-Refinement for Large Language Model Reasoning on Knowledge Graphs",
+    "year": 2026,
+    "doi": null,
+    "venue": "International Conference on Learning Representations"
+   },
+   {
+    "title": "Question-Aware Knowledge Graph Prompting for Enhancing Large Language Models",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-acl.72",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "Memory-augmented Query Reconstruction for LLM-based Knowledge Graph Reasoning",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-acl.1234",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "D-SMART: Enhancing LLM Dialogue Consistency via Dynamic Structured Memory And Reasoning Tree",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2510.13363",
+    "venue": "arXiv"
+   },
+   {
+    "title": "HTML: Hierarchical Topology Multi-task Learning for Semantic Parsing in Knowledge Base Question Answering",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-acl.485",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "A Framework of Knowledge Graph-Enhanced Large Language Model Based on Global Planning",
+    "year": 2025,
+    "doi": "https://doi.org/10.1109/tkde.2025.3639599",
+    "venue": "IEEE Transactions on Knowledge and Data Engineering"
+   },
+   {
+    "title": "Knowledge Graph Enhanced Language Agents for Recommendation",
+    "year": 2024,
+    "doi": "https://doi.org/10.48550/arxiv.2410.19627",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Knowledge Image Matters: Improving Knowledge-Based Visual Reasoning with Multi-Image Large Language Models",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.acl-long.1063",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "RAG4GFM: Bridging Knowledge Gaps in Graph Foundation Models through Graph Retrieval Augmented Generation",
+    "year": 2025,
+    "doi": "https://doi.org/10.52202/085713-0281",
+    "venue": "neural information processing systems"
+   },
+   {
+    "title": "GAM-RAG: Gain-Adaptive Memory for Evolving Retrieval in Retrieval-Augmented Generation",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2603.01783",
+    "venue": "International Conference on Machine Learning"
+   },
+   {
+    "title": "RoSE: A Role Correlation Structure-Enhanced Model for Multi-Event Argument Extraction",
+    "year": 2026,
+    "doi": "https://doi.org/10.1609/aaai.v40i37.40374",
+    "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+   },
+   {
+    "title": "How Human Experts Educate Specialized LLMs: Filling Knowledge Gaps in KG-Augmented Generation through Hallucination Detection",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3774904.3792550",
+    "venue": "International World Wide Web Conference (WWW)"
+   },
+   {
+    "title": "Towards Robust Detection of Chinese Toxic Variants via Dynamic Knowledge Graph–LLM Reasoning",
+    "year": 2026,
+    "doi": "https://doi.org/10.1145/3774904.3792490",
+    "venue": "International World Wide Web Conference (WWW)"
+   },
+   {
+    "title": "Hypergraph Enterprise Agentic Reasoner over Heterogeneous Business Systems",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2605.14259",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Performance evaluation of large language models for automated knowledge graph generation",
+    "year": 2026,
+    "doi": "https://doi.org/10.1016/j.mlwa.2026.100923",
+    "venue": "Machine Learning with Applications"
+   },
+   {
+    "title": "Towards LLM-KG Symbiosis for Reducing Factual Hallucinations",
+    "year": 2026,
+    "doi": "https://doi.org/10.34726/12041",
+    "venue": "arXiv"
+   },
+   {
+    "title": "KnowPath: leveraging large language model prior reasoning paths for dynamic self-reflective reasoning via knowledge graph subgraph exploration",
+    "year": 2026,
+    "doi": "https://doi.org/10.1016/j.eswa.2026.133255",
+    "venue": "Expert Systems with Applications"
+   },
+   {
+    "title": "EvoMemKG: An Evolvable Memory Agent for Multi-hop Knowledge Graph Reasoning",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/v1/2026.findings-acl.1587",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "Reducing LLM Hallucinations with Knowledge Graphs: A Survey",
+    "year": 2026,
+    "doi": "https://doi.org/10.34726/12684",
+    "venue": "reposiTUm (TU Wien)"
+   },
+   {
+    "title": "Structure Pruning With LLMs for Knowledge Graph Question Answering",
+    "year": 2026,
+    "doi": "https://doi.org/10.1109/tkde.2026.3722671",
+    "venue": "IEEE Transactions on Knowledge and Data Engineering"
+   },
+   {
+    "title": "A survey on knowledge graph-augmented large language model reasoning: theoretical challenges, technical pathways, and evolutionary logic",
+    "year": 2026,
+    "doi": "https://doi.org/10.1007/s10115-026-02880-5",
+    "venue": "Knowledge and Information Systems"
+   },
+   {
+    "title": "Encoder-Free Knowledge-Graph Reasoning with LLMs via Hyperdimensional Path Retrieval",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2512.09369",
+    "venue": "arXiv"
+   },
+   {
+    "title": "GR-Agent: Adaptive Graph Reasoning Agent under Incomplete Knowledge",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2512.14766",
+    "venue": "arXiv"
+   },
+   {
+    "title": "LLMasMMKG: LLM Assisted Synthetic Multi-Modal Knowledge Graph Creation For Smart City Cognitive Digital Twins",
+    "year": 2024,
+    "doi": "https://doi.org/10.1609/aaaiss.v4i1.31795",
+    "venue": "Proceedings of the AAAI Symposium Series"
+   },
+   {
+    "title": "Correcting on Graph: Faithful Semantic Parsing over Knowledge Graphs with Large Language Models",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-acl.280",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "LLM Inference Enhanced by External Knowledge: A Survey",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2505.24377",
+    "venue": "arXiv"
+   },
+   {
+    "title": "TriRAG: Enhancing Retrieval-Augmented Generation Method with Triple-Based Knowledge Graphs for Improved Question Answering",
+    "year": 2025,
+    "doi": "https://doi.org/10.1109/icsc64641.2025.00011",
+    "venue": "IEEE International Conference on Semantic Computing (ICSC)"
+   },
+   {
+    "title": "The Role of Exploration Modules in Small Language Models for Knowledge Graph Question Answering",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.acl-srw.67",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "Enhancing Complex Reasoning in Knowledge Graph Question Answering through Query Graph Approximation",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-acl.1387",
+    "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+   },
+   {
+    "title": "ComCon: Complementary-contradictory regularization for multimodal knowledge graph completion",
+    "year": 2025,
+    "doi": "https://doi.org/10.1016/j.inffus.2025.104016",
+    "venue": "Information Fusion"
+   },
+   {
+    "title": "Bringing Two Worlds Together: The Convergence of Large Language Models and Knowledge Graphs",
+    "year": 2024,
+    "doi": "https://doi.org/10.1109/icarce63054.2024.00046",
+    "venue": "International Conference on Automation, Robotics and Computer Engineering (ICARCE)"
+   },
+   {
+    "title": "R2-KG: General-Purpose Dual-Agent Framework for Reliable Reasoning on Knowledge Graphs",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2502.12767",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Reasoning over Incomplete Knowledge Graphs",
+    "year": 2025,
+    "doi": "https://doi.org/10.1145/3746252.3761657",
+    "venue": "ACM International Conference on Information and Knowledge Management (CIKM)"
+   },
+   {
+    "title": "Joint Enhancement of Relational Reasoning for Long-Context LLMs",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.findings-emnlp.462",
+    "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+   },
+   {
+    "title": "KG-CQR: Leveraging Structured Relation Representations in Knowledge Graphs for Contextual Query Retrieval",
+    "year": 2025,
+    "doi": "https://doi.org/10.18653/v1/2025.emnlp-main.824",
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+   },
+   {
+    "title": "LLM-based Discriminative Reasoning for Knowledge Graph Question Answering",
+    "year": 2024,
+    "doi": "https://doi.org/10.48550/arxiv.2412.12643",
+    "venue": "arXiv"
+   }
+  ]
+ },
+ "brink": {
+  "when": "2026-12-15T10:20:37",
+  "records": 1,
+  "citing": [
+   {
+    "title": "AGRAG: Advanced Graph-Based Retrieval-Augmented Generation for LLMs",
+    "year": 2026,
+    "doi": "https://doi.org/10.1109/icde65706.2026.00110",
+    "venue": "IEEE International Conference on Data Engineering (ICDE)"
+   },
+   {
+    "title": "ArgRAG: Explainable Retrieval Augmented Generation using Quantitative Bipolar Argumentation",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2508.20131",
+    "venue": "Proceedings of Machine Learning Research"
+   },
+   {
+    "title": "Last Layer Logits to Logic: Empowering LLMs with Logic-Consistent Structured Knowledge Reasoning",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.emnlp-main.120",
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+   },
+   {
+    "title": "AWM: Answerable Working Memory for Long-Document VQA Agents",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.findings-emnlp.1915",
+    "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+   },
+   {
+    "title": "SCAIR: Schema-Conditioned Agentic Iterative Reasoning for Enterprise Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/v1/2026.acl-industry.76",
+    "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+   },
+   {
+    "title": "EmoDistill: Offline Emotion Skill Distillation for Language Model Agents in Adversarial Negotiation",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.findings-emnlp.1078",
+    "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+   },
+   {
+    "title": "When Confidence Takes the Wrong Path: Diagnosing Retrieval-State Lock-In in RAG",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2606.22728",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Graph Evidence Is Not Enough: Diagnosing Native Decoder Use in Graph-Augmented LLMs",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.emnlp-main.647",
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+   },
+   {
+    "title": "Less Is More: Graph-free Multimodal RAG via Multi-signal Late Fusion",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.emnlp-industry.115",
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+   },
+   {
+    "title": "GR-Agent: Adaptive Graph Reasoning Agent under Incomplete Knowledge",
+    "year": 2025,
+    "doi": "https://doi.org/10.48550/arxiv.2512.14766",
+    "venue": "arXiv"
+   },
+   {
+    "title": "On the Limits of End-to-End Foundation Models: Coordination as a Missing Primitive for Artificial General Intelligence",
+    "year": 2026,
+    "doi": "https://doi.org/10.21203/rs.3.rs-9784163/v1",
+    "venue": "Research Square"
+   },
+   {
+    "title": "TRIAGE: Trustworthy Retrieval Instrumentation And Graph Evaluation",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2607.03447",
+    "venue": "arXiv"
+   },
+   {
+    "title": "SCAIR: Schema-Conditioned Agentic Iterative Reasoning for Enterprise Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2607.22571",
+    "venue": "arXiv"
+   },
+   {
+    "title": "MissDiag: Diagnostic Evaluation of Incomplete-Knowledge Robustness in KGQA and KG-RAG",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2608.18489",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Explore-over-Graph: Hybrid Embedding–LLM Reasoning for Knowledge Graph Question Answering under Incompleteness",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.findings-aacl.98",
+    "venue": null
+   },
+   {
+    "title": "Uncertainty in Representation Learning on Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2610.06974",
+    "venue": "arXiv"
+   },
+   {
+    "title": "Uncertainty in representation learning on knowledge graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.18419/opus-19542",
+    "venue": "OPUS Publication Server of the University of Stuttgart (University of Stuttgart)"
+   },
+   {
+    "title": "Beyond Passive Debate: Intent-Driven Multi-Agent Deliberation for Reasoning under Incomplete Knowledge Graphs",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.emnlp-main.850",
+    "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+   },
+   {
+    "title": "CPSD: Counterfactual Patches Self-Distillation in RLVR",
+    "year": 2026,
+    "doi": "https://doi.org/10.18653/2026.findings-emnlp.2079",
+    "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+   },
+   {
+    "title": "A Survey of Knowledge Graph-based Emotion Recognition: Technologies, Models, and Applications",
+    "year": 2026,
+    "doi": "https://doi.org/10.1007/s12559-026-10669-5",
+    "venue": "Cognitive Computation"
+   },
+   {
+    "title": "Grounding Without Guarantees: Four Ways the Knowledge Layer Changes What Web Analysis Finds",
+    "year": 2026,
+    "doi": "https://doi.org/10.3390/fi18120647",
+    "venue": "Future Internet"
+   },
+   {
+    "title": "TSE-Bridge: Connecting Industrial Time-Series Events with Semantic Maintenance Evidence through Traceable Graph Relations",
+    "year": 2026,
+    "doi": null,
+    "venue": "CEUR Workshop Proceedings"
+   },
+   {
+    "title": "A Scopus-Based Scoping Review of Semantic Web Technologies for Transport Decarbonisation",
+    "year": 2026,
+    "doi": "https://doi.org/10.48550/arxiv.2611.37478",
+    "venue": "arXiv"
+   }
+  ]
+ }
+}

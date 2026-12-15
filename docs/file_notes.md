@@ -80,11 +80,23 @@ Format: `path` — purpose. Gotcha, if any. (YYYY-MM-DD of the last check)
   written), chapter outline mapped to `thesis/paper/sections/*.tex`. Holds no experiment numbers. (2026-12-09)
 - `thesis/experiments.md` — shared protocol, every experiment with status, runs and numbers, open questions
   (Vietnamese). Older history (decisions log before the 2026-12-09 split): `git log --follow`. (2026-12-09)
+- `thesis/ref/GoG_SP.pdf` — earlier unpublished draft (GoG-SP, Search/Generate/Collect/Finish), never cited as a separate
+  work. Its reference list is placeholder ("A. Name"), so verify every citation from the source. (2026-12-13)
 - `thesis/conventions.md` — rules for writing the paper and for presenting and recording experiments. (2026-12-09)
-- `thesis/paper/main.tex` — IEEEtran journal skeleton that `\input`s each `sections/*.tex`; no `.bib` yet. Only
-  `methodology.tex` has content, the other sections are stubs. (2026-12-09)
+- `thesis/paper/main.tex` — IEEEtran journal skeleton that `\input`s each `sections/*.tex` and reads `references.bib`
+  (entries verified 2026-12-13). Introduction, Literature Review and Methodology are drafted, the rest are stubs. No
+  LaTeX install on this machine, so never compiled here. (2026-12-13)
 - `thesis/paper/sections/methodology.tex` — Methodology draft; `% src:` comments map each paragraph to code, and
   `OPEN ISSUE` / `TODO` comments mark undecided points. (2026-12-08)
+- `thesis/paper/sections/introduction.tex` — Introduction draft 2: three contributions, niche against XoG/JCQL;
+  `% OPEN` comment lists unsettled baseline issues. (2026-12-15)
+- `thesis/paper/sections/literature_review.tex` — Literature Review draft 2; `% src:` comments name the text read for
+  each claim about another work. (2026-12-15)
+- `thesis/paper/references.bib` — bibliography of the paper; entries added 2026-12-15 are marked by a comment. (2026-12-15)
+- `thesis/review/literature_review_2026-12-15.md` — scoping review of novelty and TKDE fit (Vietnamese); protocol in
+  `protocol.md`, queries and raw records in `sources/`. (2026-12-15)
+
+- `README.md` — only how to run `evaluation.py`. (2026-12-13)
 
 ## Data
 

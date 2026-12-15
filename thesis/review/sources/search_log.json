@@ -1,0 +1,162 @@
+[
+ {
+  "db": "arxiv",
+  "query": "abs:\"knowledge graph\" AND abs:\"question answering\" AND abs:incomplete AND (abs:LLM OR abs:\"language model\" OR abs:\"language models\")",
+  "when": "2026-12-15T10:07:55",
+  "total": "26",
+  "retrieved": 26,
+  "error": null
+ },
+ {
+  "db": "arxiv",
+  "query": "(abs:\"incomplete knowledge graph\" OR abs:\"knowledge graph incompleteness\") AND (abs:agent OR abs:\"language models\" OR abs:LLM)",
+  "when": "2026-12-15T10:07:59",
+  "total": "7",
+  "retrieved": 7,
+  "error": null
+ },
+ {
+  "db": "arxiv",
+  "query": "abs:\"link prediction\" AND abs:\"question answering\" AND abs:\"language models\" AND abs:\"knowledge graph\"",
+  "when": "2026-12-15T10:08:03",
+  "total": "2",
+  "retrieved": 2,
+  "error": null
+ },
+ {
+  "db": "arxiv",
+  "query": "abs:\"knowledge graph\" AND abs:agent AND (abs:\"missing facts\" OR abs:\"missing triples\" OR abs:\"missing links\")",
+  "when": "2026-12-15T10:08:07",
+  "total": "3",
+  "retrieved": 3,
+  "error": null
+ },
+ {
+  "db": "arxiv",
+  "query": "(abs:\"missing relation\" OR abs:\"relation recommendation\" OR abs:\"property recommendation\" OR abs:\"instance completion\") AND abs:\"knowledge graph\"",
+  "when": "2026-12-15T10:08:11",
+  "total": "19",
+  "retrieved": 19,
+  "error": null
+ },
+ {
+  "db": "arxiv",
+  "query": "(abs:\"personalized PageRank\" OR abs:\"subgraph sampling\") AND abs:\"link prediction\" AND abs:\"knowledge graph\"",
+  "when": "2026-12-15T10:08:15",
+  "total": "2",
+  "retrieved": 2,
+  "error": null
+ },
+ {
+  "db": "arxiv",
+  "query": "abs:\"knowledge graph\" AND abs:\"link prediction\" AND abs:calibration",
+  "when": "2026-12-15T10:08:19",
+  "total": "2",
+  "retrieved": 2,
+  "error": null
+ },
+ {
+  "db": "s2",
+  "query": "incomplete knowledge graph question answering large language model agent",
+  "when": "2026-12-15T10:10:54",
+  "total": null,
+  "retrieved": 0,
+  "error": "HTTP 429"
+ },
+ {
+  "db": "openalex",
+  "query": "incomplete knowledge graph question answering large language model agent",
+  "when": "2026-12-15T10:10:58",
+  "total": 27479,
+  "retrieved": 40,
+  "error": null
+ },
+ {
+  "db": "s2",
+  "query": "link prediction tool for LLM agent knowledge graph reasoning missing facts",
+  "when": "2026-12-15T10:13:33",
+  "total": null,
+  "retrieved": 0,
+  "error": "HTTP 429"
+ },
+ {
+  "db": "openalex",
+  "query": "link prediction tool for LLM agent knowledge graph reasoning missing facts",
+  "when": "2026-12-15T10:13:36",
+  "total": 6739,
+  "retrieved": 40,
+  "error": null
+ },
+ {
+  "db": "s2",
+  "query": "scalable subgraph link prediction knowledge graph personalized PageRank",
+  "when": "2026-12-15T10:16:12",
+  "total": null,
+  "retrieved": 0,
+  "error": "HTTP 429"
+ },
+ {
+  "db": "openalex",
+  "query": "scalable subgraph link prediction knowledge graph personalized PageRank",
+  "when": "2026-12-15T10:16:15",
+  "total": 994,
+  "retrieved": 40,
+  "error": null
+ },
+ {
+  "db": "openalex",
+  "query": "knowledge graph question answering large language model,primary_location.source.issn:1041-4347",
+  "when": "2026-12-15T10:16:18",
+  "total": 132,
+  "retrieved": 40,
+  "error": null
+ },
+ {
+  "db": "crossref-tkde",
+  "query": "knowledge graph question answering large language models",
+  "when": "2026-12-15T10:16:23",
+  "total": 1831,
+  "retrieved": 30,
+  "error": null
+ },
+ {
+  "db": "crossref-tkde",
+  "query": "incomplete knowledge graph reasoning",
+  "when": "2026-12-15T10:16:26",
+  "total": 1831,
+  "retrieved": 30,
+  "error": null
+ },
+ {
+  "db": "crossref-tkde",
+  "query": "link prediction subgraph knowledge graph scalable",
+  "when": "2026-12-15T10:16:29",
+  "total": 1831,
+  "retrieved": 30,
+  "error": null
+ },
+ {
+  "db": "crossref-tkde",
+  "query": "retrieval augmented generation knowledge graph",
+  "when": "2026-12-15T10:16:31",
+  "total": 1831,
+  "retrieved": 30,
+  "error": null
+ },
+ {
+  "db": "dblp",
+  "query": "incomplete knowledge graph question answering",
+  "when": "2026-12-15T10:16:34",
+  "total": null,
+  "retrieved": 0,
+  "error": "HTTP 202"
+ },
+ {
+  "db": "dblp",
+  "query": "knowledge graph agent large language model",
+  "when": "2026-12-15T10:16:36",
+  "total": null,
+  "retrieved": 0,
+  "error": "HTTP 202"
+ }
+]
