@@ -787,12 +787,12 @@ class KGEnv:
                 selected_log[-1]["excluded_collected"] = excluded
                 drawn = self._draw_representative(start_entity, relation, "any", pool)
                 if drawn is None:
-                    lines.append(render_representative(start_entity, relation, direction, None, 0))
+                    lines.append(render_representative(start_entity, relation, direction, [], 0))
                     selected_log[-1]["representative"] = None
                 else:
                     entity, drawn_direction, _ = drawn
                     lines.append(render_representative(
-                        start_entity, relation, drawn_direction, entity, len(pool)
+                        start_entity, relation, drawn_direction, [entity], len(pool)
                     ))
                     selected_log[-1]["representative"] = str(entity)
             elif kept_predictions:
@@ -861,10 +861,14 @@ class KGEnv:
                 pool = ([(other, direction, "observed") for other in observed]
                         + [(entity, direction, "predicted") for entity, _ in predicted])
                 pool, excluded = self._exclude_collected(pool)
-                drawn = self._draw_representative(start_entity, relation, direction, pool)
-                representative = drawn[0] if drawn else None
+                # Draws without replacement; with the default of 1 this is the single draw of the main config.
+                remaining, representatives = list(pool), []
+                while remaining and len(representatives) < getattr(self.args, "n_representatives", 1):
+                    drawn = self._draw_representative(start_entity, relation, direction, remaining)
+                    remaining.remove(drawn)
+                    representatives.append(str(drawn[0]))
                 lines.append(render_representative(
-                    start_entity, relation, direction, representative, len(pool)
+                    start_entity, relation, direction, representatives, len(pool)
                 ))
             else:
                 observed = []
@@ -910,9 +914,8 @@ class KGEnv:
             }
             if representative_only:
                 # observed/predicted above hold the whole pool, not what was shown.
-                slot_entry["representative"] = (
-                    None if representative is None else str(representative)
-                )
+                slot_entry["representative"] = representatives[0] if representatives else None
+                slot_entry["representatives"] = representatives
                 slot_entry["excluded_collected"] = excluded
             slot_log.append(slot_entry)
 
@@ -1091,7 +1094,9 @@ class KGEnv:
         match = re.search(r"Collect(?:ed)?(\[.*\])", action_str)
         parameter = match.group(1) if match else str(action_str)
         requested = parse_llm_output_to_list(parameter) or []
-        requested = [str(entity).strip() for entity in requested if str(entity).strip()]
+        # Observations list entities with commas, so accept `Collect[Q1, Q2]` as well as `Collect[Q1 | Q2]`.
+        # No entity id contains a comma.
+        requested = [part.strip() for entity in requested for part in str(entity).split(",") if part.strip()]
 
         collected = []
         seen = set()

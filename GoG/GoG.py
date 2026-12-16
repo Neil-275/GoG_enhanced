@@ -105,7 +105,13 @@ def find_answer(process_idx, idxes_to_process, args, datas, env: KGEnv):
     elif args.ablate:
         example_path /= "ablate_examples.txt"
     elif getattr(args, "representative_only", False):
-        example_path /= "examples_representative"
+        # Without fan-out, Collect records only the named ids, so the prompt must not promise the siblings.
+        if getattr(args, "collect_fanout", True):
+            example_path /= "examples_representative"
+        elif getattr(args, "n_representatives", 1) > 1:
+            example_path /= "examples_representative_no-fanout_multi"
+        else:
+            example_path /= "examples_representative_no-fanout"
     else:
         example_path /= "examples"
 
@@ -401,6 +407,11 @@ if __name__ == "__main__":
                         help="Propose Observation shows one row per selected relation: a single entity drawn "
                              "uniformly from the merged observed + predicted pool, plus the pool size. Unshown "
                              "entities stay drawable by a later Propose; records keep the full pool.")
+    parser.add_argument("--n_representatives", type=int, default=1,
+                        help="--representative_only: entities drawn per selected (relation, direction), without "
+                             "replacement, from the merged pool (observed + predicted that pass theta). Above 1 "
+                             "needs --propose_mode prob and --no-collect_fanout: the alternative design that shows "
+                             "more entities instead of fanning out.")
     parser.add_argument("--collect_predict", action=argparse.BooleanOptionalAction, default=False,
                         help="Collect fan-out also follows GNN-predicted edges at every hop (top --predict_topk, "
                              "calibrated P(e|r,d)); path score = product of edge confidences, merged by max, "
@@ -459,6 +470,12 @@ if __name__ == "__main__":
         parser.error("--predict_mode off (No-Predict) cannot be combined with --collect_predict")
     if not args.collect_fanout and args.collect_predict:
         parser.error("--no-collect_fanout cannot be combined with --collect_predict (Predict runs inside the replay)")
+    if args.n_representatives < 1:
+        parser.error("--n_representatives must be at least 1")
+    if args.n_representatives > 1 and (
+            not args.representative_only or args.propose_mode != "prob" or args.collect_fanout):
+        parser.error("--n_representatives above 1 requires --representative_only, --propose_mode prob "
+                     "and --no-collect_fanout")
     # with open("sampled_args/sample_args_finetune_fb15k_237_2.pkl", "wb") as f: 
     #     pkl.dump(args, f)
 

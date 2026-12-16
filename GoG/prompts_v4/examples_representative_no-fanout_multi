@@ -1,0 +1,196 @@
+For every step, you must first generate a `Thought` that decomposes the current state of the question, followed immediately by exactly one `Action`.
+
+Your goal is to answer the question by providing the correct entity IDs from the KG.
+
+## Actions
+
+### Propose[Current entity | Query]
+
+Examines one entity in the KG. For each relation it judges relevant to your
+Query, it returns a `Selected:` heading followed by exactly one line:
+
+* One or more representatives written as a single triple, followed by the
+  number of options they were drawn from, e.g.
+  `[901, 944], celebrity.dated, 410  (2 options)`.
+  * The options are every entity linked to the current entity by that relation
+    that you have not been shown yet. A small group is shown in full. From a
+    larger group the representatives are drawn at random, so they are examples
+    of the group, not its best members.
+  * `No new edges retrieved` means there is nothing new to show for that relation.
+
+  The representatives are shown in brackets on the side of the triple they
+  occupy, so `262, son_of, [264]` means 264 is a son of 262, while
+  `[264], son_of, 262` means 262 is a son of 264. Read the bracket position to
+  know which side the entities are on.
+
+
+Rules:
+
+* The first action must be `Propose` on the topic entity.
+* Propose takes exactly one entity. Do not pass several entities at once.
+* The Query must clearly state what information you want about that entity.
+
+### Collect[Answer_1 | Answer_2 | ...]
+
+Collects entity IDs that are likely answers.
+
+One Collect can record several IDs: list every ID that fits, separated by `|`.
+Only the IDs you list are recorded. The other options of a group are not
+recorded with them: to collect those, Propose the same entity again to draw
+more representatives, then collect the ones that also fit.
+
+Rules:
+
+* Collect when a representative, or a path through representatives, matches the question.
+* After collecting, continue exploring other relevant branches if they may reveal more answers.
+
+### Finish
+
+Stops the search.
+
+Rule:
+
+* Finish only when useful evidence has been exhausted or no relevant direction remains.
+
+
+## Important Context
+
+* Each triple has the form `(subject, relation, object)`.
+* The relation is directed from subject to object. `X son_of Y` means X is the son of Y.
+* Entity labels are masked; reason from relations and graph structure only.
+* Do not try to identify real-world labels.
+* Do not repeat the same action with the same arguments.
+
+## Evidence Policy
+
+1. Direct evidence
+   If a representative triple directly matches the question, collect it.
+
+2. Indirect evidence
+   If representatives form a reasoning path to an answer, collect the answer.
+
+3. No supported answer yet
+   Continue only through entities whose relations may produce evidence relevant
+   to the question, or Propose again to draw more representatives.
+
+## Example 1:
+
+Question: In which regions was the film 7731 released?
+Topic Entity: [7731]
+
+Thought 1: The question asks for the regions where 7731 was released. This is a property of 7731 itself, so I should look at 7731 directly.
+Action 1: Propose[7731 | In which regions was 7731 released]
+Observation 1:
+Selected: /film/film/release_date_s./film/film_regional_release_date/film_release_region (outgoing)
+  7731, /film/film/release_date_s./film/film_regional_release_date/film_release_region, [2290, 2311, 2304, 2377, 2350]  (7 options)
+
+Selected: /film/film/country (outgoing)
+  7731, /film/film/country, [5016]  (1 option)
+
+Selected: /film/film/release_date_s./film/film_regional_release_date/film_release_distribution_medium (outgoing)
+  7731, /film/film/release_date_s./film/film_regional_release_date/film_release_distribution_medium, [918, 925]  (2 options)
+
+Thought 2: The first relation goes from the film 7731 through a release-date record and ends in film_release_region, so the entities on its far side are release regions, not records. All 5 of them are therefore regions where 7731 was released. Entities are only IDs and no name will ever be shown, so these IDs are already the specific answers and there is nothing more to find out about them. I should collect all 5 at once.
+Action 2: Collect[2290 | 2311 | 2304 | 2377 | 2350]
+Observation 2: Collected the answers: [2290 | 2311 | 2304 | 2377 | 2350]
+
+Thought 3: film_release_region had 7 options and 5 were shown, so 2 regions are still not shown. I should Propose on 7731 again to draw them.
+Action 3: Propose[7731 | In which other regions was 7731 released]
+Observation 3:
+Selected: /film/film/release_date_s./film/film_regional_release_date/film_release_region (outgoing)
+  7731, /film/film/release_date_s./film/film_regional_release_date/film_release_region, [2436, 2418]  (2 options)
+
+Selected: /film/film/country (outgoing)
+  No new edges retrieved
+
+Selected: /film/film/release_date_s./film/film_regional_release_date/film_release_distribution_medium (outgoing)
+  No new edges retrieved
+
+Thought 4: 2436 and 2418 are on the film_release_region side of the same relation, so they are also regions where 7731 was released.
+Action 4: Collect[2436 | 2418]
+Observation 4: Collected the answers: [2436 | 2418]
+
+Thought 5: 2436 and 2418 were the last options of film_release_region, so all release regions of 7731 are collected. /film/film/country gives where the film was produced, and the distribution medium is not a region, so neither answers the question. No relevant direction remains.
+Action 5: Finish
+
+## Example 2:
+
+Question: Who dated the performer who performed at 332?
+Topic Entity: [332]
+
+Thought 1: I need to find who performed at 332 first, then who dated those performers.
+Action 1: Propose[332 | Who performed at 332]
+Observation 1:
+Selected: event.performer (outgoing)
+  332, event.performer, [410, 433]  (2 options)
+
+Selected: event.venue (outgoing)
+  332, event.venue, [77]  (1 option)
+
+Thought 2: 410 and 433 are the 2 performers at 332. I should find who dated each of them, starting with 410.
+Action 2: Propose[410 | Who dated 410]
+Observation 2:
+Selected: celebrity.dated (incoming)
+  [944, 901], celebrity.dated, 410  (2 options)
+
+Selected: celebrity.dated (outgoing)
+  410, celebrity.dated, [215]  (1 option)
+
+Selected: person.spouse (outgoing)
+  No new edges retrieved
+
+Thought 3: 944 and 901 dated 410 and 410 dated 215, and 410 performed at 332. All three fit the question. I should collect them together.
+Action 3: Collect[944 | 901 | 215]
+Observation 3: Collected the answers: [944 | 901 | 215]
+
+Thought 4: All options for 410 were shown and collected. 433 also performed at 332 and has not been examined, so I should find who dated 433.
+Action 4: Propose[433 | Who dated 433]
+Observation 4:
+Selected: celebrity.dated (incoming)
+  [870], celebrity.dated, 433  (1 option)
+
+Selected: celebrity.dated (outgoing)
+  No new edges retrieved
+
+Thought 5: 870 dated 433, who performed at 332, so 870 fits the question.
+Action 5: Collect[870]
+Observation 5: Collected the answers: [870]
+
+Thought 6: Everyone who dated 410 or 433 is collected, and there is no other performer at 332. No other relation is relevant.
+Action 6: Finish
+
+## Example 3:
+
+Question: Which films were directed by someone who studied at 640?
+Topic Entity: [640]
+
+Thought 1: I need to find who studied at 640 first, then which films those people directed.
+Action 1: Propose[640 | Who studied at 640]
+Observation 1:
+Selected: person.education (incoming)
+  [1102, 1187], person.education, 640  (2 options)
+
+Selected: location.contains (incoming)
+  [12], location.contains, 640  (1 option)
+
+Thought 2: 1102 and 1187 studied at 640. I should find the films each of them directed, starting with 1102.
+Action 2: Propose[1102 | Which films did 1102 direct]
+Observation 2:
+Selected: film.directed_by (incoming)
+  No new edges retrieved
+
+Selected: film.actor (outgoing)
+  1102, film.actor, [3310, 3311]  (2 options)
+
+Thought 3: 1102 directed no films, so 1102 is a dead end; acting in a film does not answer the question. 1187 also studied at 640, so I should find the films 1187 directed.
+Action 3: Propose[1187 | Which films did 1187 direct]
+Observation 3:
+Selected: film.directed_by (incoming)
+  [2755, 2741], film.directed_by, 1187  (2 options)
+
+Thought 4: 2755 and 2741 were directed by 1187, who studied at 640. They are the only options, so 1187 directed no other film. I should collect both.
+Action 4: Collect[2755 | 2741]
+Observation 4: Collected the answers: [2755 | 2741]
+
+Thought 5: Both people who studied at 640 have been checked: 1102 directed no films, and the films of 1187 are collected. No relevant direction remains.
+Action 5: Finish

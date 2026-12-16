@@ -54,16 +54,16 @@ def render_group(label, body):
     return f"  {label}:".ljust(GROUP_LABEL_WIDTH) + body
 
 
-def render_representative(start_entity, relation, direction, entity, n_options):
-    """Render the single unlabelled row of --representative_only.
+def render_representative(start_entity, relation, direction, entities, n_options):
+    """Render the single unlabelled row of --representative_only: the drawn `entities`, then the pool size.
 
-    `direction` is the representative's own, so the triple reads the right way
+    `direction` is the representatives' own, so the triple reads the right way
     round even when the pool mixed both orientations.
     """
-    if entity is None:
+    if not entities:
         return "  No new edges retrieved"
     noun = "option" if n_options == 1 else "options"
-    triple = format_triple_group(start_entity, relation, direction, [entity])
+    triple = format_triple_group(start_entity, relation, direction, entities)
     return f"  {triple}  ({n_options} {noun})"
 
 
