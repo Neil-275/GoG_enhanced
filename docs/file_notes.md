@@ -45,6 +45,10 @@ Format: `path` — purpose. Gotcha, if any. (YYYY-MM-DD of the last check)
 
 - `relation_inference/baseline/pipeline.py` — 1-hop Propose-Predict baseline: `Question`, `SlotSpace`, candidate
   sources, slot score `g(s)` reused by prob Propose. (2026-12-08)
+- `relation_inference/baseline/eval_prob_propose.py` — prob Propose once at `q_entity`, no agent. Writes the report and
+  per-question `ranked` / `kept`; stored `P(e)` is rounded to 4 decimals, so re-thresholding can flip a tie at θ. (2026-12-16)
+- `relation_inference/baseline/run_baseline.py` — stages and grid of the 1-hop baseline; `qa_row` / `summarize` are the QA
+  metrics `eval_prob_propose` reuses (gold = answers plus hard). Only those helpers were read. (2026-12-16)
 - `relation_inference/baseline/calibration.py` — fits `T_propose`, `T_predict` by grid NLL on val; `gold_slot` uses
   only the single outgoing removed edge. (2026-12-08)
 - `relation_inference/relation_inference_model.py` — residual-MLP prior, trainer, `finetune()` (lr 5e-5, early stop
@@ -62,6 +66,8 @@ Format: `path` — purpose. Gotcha, if any. (YYYY-MM-DD of the last check)
   training query; writes `results/gnn_leak_sensitivity.json`. (2026-12-08)
 - `scripts/fanout_ablation/compare_fanout.py` — Collect fan-out ablation: metrics, McNemar, step counts and results by
   gold-set size for the main run, A and B. Run timestamps are hardcoded. (2026-12-16)
+- `scripts/prior_ablation/prior3_stats.py` — McNemar / Wilcoxon, bootstrap CI95 and Holm for the three prior runs.
+  Run timestamps are hardcoded. (2026-12-16)
 
 ## Docs and paper
 

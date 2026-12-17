@@ -158,6 +158,26 @@ trúc (relation prior), nhân với `P(e|r,d)` từ GNN; cả hai đều đượ
 **Định nghĩa Propose (2026-11-18):** chọn các slot `(r, d)` vừa được câu hỏi cần đến (bi-encoder), vừa có khả năng bị
 thiếu ở entity đang xét (relation prior). Propose được gọi tại bất kỳ entity nào agent chọn.
 
+**Motivation (chốt 2026-12-17), theo thứ tự:**
+1. *Kết hợp các tín hiệu định lượng thành một xác suất.* Chọn slot cần hai tín hiệu: câu hỏi cần quan hệ nào (cosine của
+   bi-encoder) và entity có khả năng thiếu slot nào (relation prior). Cả hai là điểm số, nên cộng được trong `g(s)`,
+   calibrate thành `P(r,d)`, rồi nhân với `P(e|r,d)` của GNN để đặt ngưỡng θ trên `P(e)`. LLM được hỏi chọn quan hệ thì
+   trả về kết quả định tính (danh sách, không kèm điểm), không có trọng số để nhân tiếp.
+2. *Relation prior mang thông tin về chỗ thiếu mà prompt chọn quan hệ của LLM không có.* Bằng chứng:
+   [ablation prior](experiments.md#exp-prior).
+3. *Không tốn lượt LLM cho mỗi entity được thăm, và tất định.* Đây là lý do phụ: chế độ `llm` cũ tốn hai lượt gọi mỗi
+   Propose, nhưng chưa có run `llm` nào ghi trường `cost` để đo mức tiết kiệm.
+
+Câu nháp: "An LLM asked to select relations returns a discrete choice without a score. Such a choice does not combine
+directly with quantitative signals, such as the similarity between the question and a relation, the likelihood that a
+slot is incomplete, or the link predictor's score. We therefore score slots without the LLM: the first two signals are
+combined into a calibrated distribution over slots, which is multiplied by the predictor's distribution over entities
+and thresholded at the output."
+
+Nếu reviewer hỏi: (a) lấy điểm từ LLM bằng độ tự tin tự báo hoặc logprob: làm được, nhưng vẫn phải calibrate và tốn lượt
+gọi ở mỗi entity; (b) đưa điểm prior vào prompt: làm được, nhưng LLM cân các điểm một cách ngầm và đầu ra vẫn là danh
+sách.
+
 **Bằng chứng.** [Đánh giá module Propose xác suất](experiments.md#exp-propose-module);
 [Relation prior ba tầng](experiments.md#exp-prior).
 
@@ -182,6 +202,9 @@ thiếu ở entity đang xét (relation prior). Propose được gọi tại b�
 **Không được viết:**
 - Propose "phát hiện" chỗ thiếu (2026-11-18).
 - "chọn slot chính xác hơn LLM": chưa so trong cùng điều kiện (2026-12-03).
+- LLM "không thể" cho điểm số: chỉ viết prompt chọn quan hệ trả về lựa chọn không kèm điểm (2026-12-17). "Độ tự tin LLM
+  tự báo thường lệch" chỉ viết khi có citation đã kiểm chứng.
+- Propose xác suất "cho phép xử lý nhiều entity cùng lúc": mỗi lượt Propose vẫn chỉ nhận một entity (2026-12-17).
 - "finetune bằng pretrain" hay "bằng nhau" ở Hits@Hard trên fb15k: chênh chưa phân biệt được với nhiễu, CI cho phép tới
   khoảng 5 điểm (2026-12-04).
 - "prior vô dụng trên family" (2026-12-04).
