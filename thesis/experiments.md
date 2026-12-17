@@ -10,13 +10,13 @@ chốt. Bản trước khi tách (2026-12-09) gộp cả dàn ý và quy ước;
 |---|---|---|
 | So sánh chính với baseline | đang chạy | [link](#exp-main) |
 | Predict tắt, theo trigger, luôn chạy | xong (còn phép đo nhiễu của Predict) | [link](#exp-predict) |
-| Predict trong Collect (`--collect_predict`) | xong | [link](#exp-collect-predict) |
+| Predict trong Collect (`--collect_predict`) | xong, không đưa vào paper | [link](#exp-collect-predict) |
 | Relation prior ba tầng | xong | [link](#exp-prior) |
 | Đánh giá module Propose xác suất | xong (wikidata5m chưa quyết) | [link](#exp-propose-module) |
 | Sampler local push so với PPR matrix | xong | [link](#exp-sampler) |
 | Quét ngưỡng θ | sắp làm | [link](#exp-theta) |
 | Calibration | sắp làm | [link](#exp-calibration) |
-| Ablation fan-out của Collect | sắp làm (còn mở: prompt của mức không replay) | [link](#exp-fanout) |
+| Ablation fan-out của Collect | xong family và fb15k_237 (wikidata5m chưa quyết) | [link](#exp-fanout) |
 | Phân rã lỗi các câu trượt hard | sắp làm | [link](#exp-errors) |
 | Hiệu năng và chi phí | sắp làm | [link](#exp-efficiency) |
 | LLM thứ hai | sắp làm | [link](#exp-second-llm) |
@@ -316,7 +316,7 @@ chạy (chỉ luôn-chạy đúng / chỉ biến thể đúng): không Predict A
   `q_entity`, mọi slot được chọn đều không có cạnh observed ở 280/500 câu (đo trên `prob_propose.slots`). Trên wd5m,
   slot cần thiết thường rỗng hẳn; trên family/fb15k nó thường còn cạnh khác. Vì vậy trigger trên wd5m giữ được nhiều
   hơn (0.500), nhưng vẫn mất 121 câu hard.
-- Tắt GNN ở Collect: xem [Predict trong Collect](#exp-collect-predict).
+- Dòng tắt `--collect_predict` không đưa vào paper: xem [Predict trong Collect](#exp-collect-predict).
 - Chi phí: GNN chỉ 0.18 s/câu trên đồ thị 20.5M cạnh (local push); bỏ GNN không làm run nhanh hơn (không Predict còn
   chậm nhất vì agent đi thêm bước). RAM đỉnh khoảng 48 GB không phụ thuộc biến thể, do hai đồ thị NetworkX chiếm phần lớn.
 
@@ -327,17 +327,12 @@ Script: `scripts/predict_ablation/` (README ở đó); McNemar: `scripts/predict
 `load_predictions`/`evaluate` của `evaluation.py` trên các file `.json` đã postprocess).
 
 <a id="exp-collect-predict"></a>
-### Predict trong Collect (`--collect_predict`) [xong]
+### Predict trong Collect (`--collect_predict`) [xong, không đưa vào paper]
 
-Luận điểm kiểm tra: Predict luôn chạy áp dụng cả cho Collect; bật GNN trong replay của Collect làm Hits@Hard tăng
-([outline.md](outline.md), đóng góp agent với link prediction là bằng chứng ngang hàng; chuyển từ đóng góp Collect
-sang đó 2026-12-13).
+**Bỏ khỏi paper (chốt 2026-12-16)**, cả thân bài lẫn supplementary; lý do ở
+[Ablation fan-out của Collect](#exp-fanout). Số giữ lại ở đây để tra cứu và phòng khi reviewer hỏi.
 
-Cách làm: tắt `--collect_predict`, giữ phần còn lại của cấu hình chính. Đây là bước từ mức "replay trên `G_inc`" lên
-mức "replay có Predict" trong phép tách ba mức của Collect (hai mức dưới ở
-[Ablation fan-out của Collect](#exp-fanout)). Chương Results có mục tách đóng góp: mức tăng Hits@Hard khi
-bật GNN trong replay của Collect (dùng cặp ablation 1126/1109, tức run chính `20261126` so với run
-tắt `20261109`).
+Cách làm: tắt `--collect_predict`, giữ phần còn lại của cấu hình chính (Collect chỉ replay trên `G_inc`).
 
 Run: family `20261109_155332`, fb15k_237 `20261109_164147` (lệnh `--representative_only --no-collect_predict
 --local_ppr`, prior finetune, không câu nào lỗi; chưa có trường `cost`); wikidata5m `20261203_095207` (bảng wikidata5m
@@ -685,47 +680,100 @@ ghi đè.
 Cách làm: ECE / reliability diagram của `P(r,d)` và `P(e|r,d)` (supplementary).
 
 <a id="exp-fanout"></a>
-### Ablation fan-out của Collect [sắp làm]
+### Ablation fan-out của Collect [xong family, fb15k_237; wikidata5m chưa quyết]
 
-Luận điểm kiểm tra: Collect fan-out gom các entity anh em mà Propose không hiển thị (một đại diện mỗi slot ở cấu hình
-chính), nên agent không cần gọi tên từng đáp án ([outline.md](outline.md), thành phần Collect fan-out của đóng góp
-agent với link prediction; gộp vào đóng góp đó 2026-12-14, nên đây là ablation của một thành phần thiết kế).
+Luận điểm kiểm tra: Collect fan-out (replay đường quan hệ, Predict ở mỗi hop) thu các đáp án mà agent không phải gọi tên
+([outline.md](outline.md#contrib-1), thành phần Collect fan-out của đóng góp 1). Hai câu hỏi: bỏ thành phần này thì mất
+gì, và cho Propose hiện nhiều entity hơn có thay được nó không.
 
-**Thiết kế: tách Collect theo ba mức lồng nhau (chốt 2026-12-13).**
+**Thiết kế (chốt 2026-12-16).** Mốc là run chính. Hai biến thể đều tắt fan-out (`--no-collect_fanout
+--no-collect_predict`), phần còn lại giữ cấu hình chính: Propose vẫn Predict ở mọi slot và lọc bằng θ.
 
-| Mức | Collect thêm vào `R_t` | Run |
-|---|---|---|
-| 1. không replay | chỉ entity agent gọi tên | **chưa chạy**; cờ `--no-collect_fanout` (thêm 2026-12-13) |
-| 2. replay trên `G_inc` | + anh em qua replay đường quan hệ trên `G_inc` | đã có: run tắt `--collect_predict` ([Predict trong Collect](#exp-collect-predict)) |
-| 3. replay có Predict | + entity GNN dự đoán ở mỗi hop, điểm đường đi ≥ θ | run chính |
+| | Entity hiện mỗi slot | Collect thêm vào `R_t` | Vai trò |
+|---|---|---|---|
+| run chính | 1 | entity gọi tên + frontier của replay có Predict | mốc |
+| A | 1 | chỉ entity gọi tên | ablation: bỏ cả thành phần fan-out |
+| B (`--n_representatives 5`) | tối đa 5 | chỉ entity gọi tên | thiết kế thay thế: hiện nhiều hơn thay cho fan-out |
 
-- Mức 2 so với mức 1 đo tác dụng của thành phần fan-out. Mức 3 so với mức 2 đo đóng góp của Predict trong Collect, đã
-  có kết quả. Cả hai thuộc đóng góp agent với link prediction.
-- Tắt replay thì Predict trong Collect cũng mất theo, vì GNN chạy bên trong replay. Vì thế `--no-collect_fanout` báo
-  lỗi khi đi cùng `--collect_predict`, như `--predict_mode off`. Mức 1 chạy với `--no-collect_fanout
-  --no-collect_predict`, phần còn lại giữ cấu hình chính (Propose vẫn Predict ở mọi slot). Cờ đã kiểm (2026-12-13):
-  `_collect_one` trên đồ thị nhỏ trả `{A, B, C}` khi bật fan-out và `{A}` khi tắt; kết hợp với `--collect_predict` bị
-  parser từ chối.
-- **Còn mở: prompt của mức 1.** Prompt của cấu hình chính (`GoG/prompts_v4/examples_representative`) báo cho agent
-  rằng Collect một đại diện là gom luôn các anh em ("collecting one fitting representative covers its siblings"), và
-  các ví dụ có dòng "Also recorded N further answer(s)". Khi tắt fan-out, câu đó sai. Hai cách: giữ nguyên prompt (chỉ
-  ablate cơ chế, nhưng agent bị báo sai về action), hoặc dùng một bản prompt không nhắc fan-out (so sánh công bằng hơn
-  với một hệ thống vốn không có fan-out, nhưng hai mức khác nhau cả ở prompt).
-- Đại lượng đo: Hits@Any, Recall, Precision, F1 và McNemar Hits@Any ghép cặp theo id, so mức 1 với mức 2. Fan-out tác
-  động lên câu nhiều đáp án, nên kỳ vọng nằm ở Recall và Hits@Any; Precision có thể giảm. Hits@Hard của mức 1 có thể
-  thấp hơn mức 2 dù cạnh gold đã bị xóa khỏi `G_inc`, vì hard answer thường vẫn đến được qua quan hệ dư thừa
-  ([Sự thật về benchmark](#benchmark-facts)); phần chênh này không tính là phục hồi cạnh thiếu. Trên family,
-  gold không đầy đủ nên Precision của fan-out bị đánh giá thấp; kiểm với `knowledge_graph_complete.tsv` trước khi kết
-  luận về Precision.
-- Đọc kết quả. Mức 2 hơn mức 1 có ý nghĩa ở Recall/Hits@Any và F1 không giảm: ủng hộ thành phần fan-out. Recall tăng
-  nhưng F1 giảm: viết thành đánh đổi, kèm số. Không khác biệt: fan-out chỉ còn là cơ chế mang Predict trong Collect, và
-  mục Collect của Phương pháp không viết động lực "gọi tên tốn bước và context".
-- Ghép cặp: run mức 1 chạy trên code mới hơn run chính (`20261126`, wikidata5m `20261203_065730`) và run mức 2. Trước khi
-  ghép, kiểm tra các commit ở giữa không đổi logic agent, như đã làm cho cặp 1126/1109.
-- Chi phí: family và fb15k_237 chạy local; wikidata5m `test_subset_500` chạy trên vast.ai (run mức 2 mất 57 phút, 48.1
-  GB RAM đỉnh). Mức 1 không gọi GNN trong replay nên không tốn hơn mức 2.
+Quyết định:
+- **Bỏ mức "replay chỉ trên `G_inc`" khỏi paper (2026-12-16).** Câu hỏi: có giữ mức này (run tắt `--collect_predict`)
+  làm mức giữa không. Chọn: bỏ hẳn, kể cả supplementary. Lý do: Predict trong Collect là hệ quả của nguyên tắc Predict
+  luôn chạy (chốt 2026-12-13); một hệ thống cho Propose thấy dự đoán của GNN nhưng Collect không gom được chúng là hệ
+  thống thiếu sót, không phải phương án thiết kế. Fan-out và Predict bên trong là một thành phần, nên so với run chính.
+  Bị loại: ablation ba mức lồng nhau (2026-12-13); chuyển sang supplementary. Quyết định đưa ra sau khi có kết quả của
+  A và B, trong đó mức này thua A ở Hits@Any và Hits@Hard trên family; lý do thiết kế thì đã ghi từ 2026-12-13. Số giữ ở
+  [Predict trong Collect](#exp-collect-predict), phòng khi reviewer hỏi.
+- **Prompt riêng cho từng biến thể (2026-12-15).** Câu hỏi: tắt fan-out thì dùng prompt nào. Chọn:
+  `examples_representative_no-fanout` (A) và `examples_representative_no-fanout_multi` (B), không hứa Collect gom các
+  entity anh em; ví dụ dạy Collect ngay rồi Propose lại. Bị loại: giữ prompt của cấu hình chính (agent bị báo sai về
+  action, dừng sớm); dạy rút nhiều đại diện rồi Collect một lần (agent không biết ngân sách bước, dễ hết bước khi chưa
+  Collect). Hệ quả: các biến thể khác run chính cả ở prompt, paper phải nêu.
+- **Thêm B (2026-12-15).** Câu hỏi: so fan-out với hệ thống chỉ hiện 1 entity có quá dễ thắng không. Chọn: thêm B; nhóm để
+  rút giống hệt run chính (observed gộp với predicted sau θ), k = 5 theo mặc định cũ của `--n_related_triples`, không dò
+  k. Bị loại: gộp predicted trước θ (đổi thêm một biến); dùng lại chế độ có nhãn (đổi cả nhãn và prompt).
+- **Không chạy "hiện 5 và có fan-out" (2026-12-16).** Run này từng được dự kiến nếu B ngang hoặc hơn mức replay trên
+  `G_inc`; điều kiện đó xảy ra trên family, nhưng mức so sánh ấy đã bỏ. Hệ quả: không quy chênh lệch giữa B và run chính
+  cho riêng fan-out, vì hai bên khác cả số entity hiện ra.
 
-**Phương án bị loại (2026-12-13), đã kiểm bằng cách chạy `replay_path` trên đồ thị nhỏ** (`q` có ba cạnh `sister`):
+Run: gpt-4o-mini, toàn bộ test, commit `5c9a5c3`, không câu nào lỗi. A: family `20261216_102936`, fb15k_237
+`20261216_112031`. B: family `20261216_110100`, fb15k_237 `20261216_124343`. Ghép với run chính `20261126` được: thay đổi
+duy nhất từ `724acea` đến `5c9a5c3` có thể chạm cấu hình chính là Collect nhận dấu phẩy, và không run chính nào dùng.
+
+| Dataset | Biến thể | Hits@Any | Hits@Hard | Precision | Recall | F1 | Kích thước `R_t` | Số bước TB | Không Finish trong 6 bước |
+|---|---|---|---|---|---|---|---|---|---|
+| family | run chính | 0.864 | 0.687 | 0.530 | 0.659 | 0.558 | 7.38 | 3.57 | 7% |
+| family | A | 0.793 | 0.449 | 0.584 | 0.403 | 0.441 | 2.69 | 5.44 | 64% |
+| family | B | 0.803 | 0.551 | 0.597 | 0.555 | 0.545 | 4.04 | 3.26 | 3% |
+| fb15k_237 | run chính | 0.928 | 0.704 | 0.705 | 0.867 | 0.734 | 42.27 | 3.85 | 11% |
+| fb15k_237 | A | 0.909 | 0.398 | 0.789 | 0.450 | 0.473 | 2.52 | 5.17 | 61% |
+| fb15k_237 | B | 0.928 | 0.493 | 0.805 | 0.605 | 0.604 | 5.55 | 3.76 | 15% |
+
+McNemar exact so với run chính (số câu chỉ run chính đúng / chỉ biến thể đúng):
+
+| Dataset | Biến thể | Hits@Any | Hits@Hard |
+|---|---|---|---|
+| family | A | 21 / 7, p = 0.013 | 53 / 6, p = 1.8e-10 |
+| family | B | 14 / 2, p = 0.0042 | 28 / 1, p = 1.1e-7 |
+| fb15k_237 | A | 20 / 10, p = 0.099 | 172 / 7, p = 2.8e-42 |
+| fb15k_237 | B | 15 / 15, p = 1 | 123 / 9, p = 1e-26 |
+
+Recall / F1 theo số đáp án gold:
+
+| Dataset | Số đáp án | Số câu | run chính | A | B |
+|---|---|---|---|---|---|
+| family | 2–5 | 112 | 0.741 / 0.627 | 0.538 / 0.556 | 0.682 / 0.642 |
+| family | 6–15 | 73 | 0.508 / 0.460 | 0.194 / 0.281 | 0.328 / 0.395 |
+| fb15k_237 | 1 | 146 | 0.863 / 0.731 | 0.842 / 0.763 | 0.842 / 0.747 |
+| fb15k_237 | 2–5 | 114 | 0.868 / 0.688 | 0.685 / 0.691 | 0.849 / 0.765 |
+| fb15k_237 | 6–15 | 104 | 0.936 / 0.754 | 0.282 / 0.407 | 0.666 / 0.717 |
+| fb15k_237 | ≥ 16 | 176 | 0.828 / 0.755 | 0.073 / 0.130 | 0.214 / 0.314 |
+
+(Family còn 9 câu một đáp án và 4 câu ≥ 16 đáp án, quá ít để đọc riêng.)
+
+Đọc kết quả:
+- **Bỏ fan-out (A): vẫn tìm được một đáp án nào đó, nhưng không thu đủ.** Hits@Any giảm ít (family 7.1 điểm, fb15k 1.9
+  điểm), còn Recall giảm 25.6 và 41.6 điểm, Hits@Hard giảm 23.8 và 30.6 điểm. Agent phải gọi tên từng đáp án nên hơn 60%
+  số câu dùng hết 6 bước mà chưa Finish.
+- **Hiện 5 entity (B) bù được một phần.** So với A, B lấy lại Recall khoảng 15 điểm ở cả hai dataset và không tốn thêm
+  bước so với run chính, nhưng Hits@Hard vẫn thấp hơn run chính 13.6 và 21.1 điểm. Với B, hard answer có trong nhóm ứng
+  viên ở 141 câu family và 432 câu fb15k, nhưng chỉ được hiện ở 129 và 333 câu, và vào `R_t` ở 109 và 266 câu.
+- **Fan-out lấp khoảng đó.** Ở run chính, 92/136 câu trúng hard trên family và 224/380 trên fb15k có hard answer vào `R_t`
+  mà agent không gọi tên.
+- **Lợi ích trên fb15k tăng theo số đáp án.** Với 1 đến 5 đáp án, B ngang hoặc hơn run chính ở F1; từ 16 đáp án, Recall của
+  B là 0.214 so với 0.828. Trên family, run chính hơn B ở F1 ở nhóm 6–15 đáp án.
+- **Giá phải trả là Precision.** Run chính thấp hơn A và B từ 5 đến 10 điểm, vì frontier kéo theo entity sai. F1 của run
+  chính vẫn cao hơn rõ trên fb15k; trên family nó xấp xỉ B (0.558 so với 0.545). Precision trên family có thể bị đánh giá
+  thấp vì gold không đầy đủ.
+
+Không viết: fan-out luôn tiết kiệm bước (B không tốn hơn); công riêng của replay hay của Predict trong replay (hai phần
+được bỏ cùng lúc). Số câu đếm theo nguồn của hard answer ở trên chỉ để hiểu cơ chế, trong paper viết định tính.
+
+Còn mở: có chạy A và B trên wikidata5m `test_subset_500` (vast.ai) không.
+
+Script: `scripts/fanout_ablation/compare_fanout.py` (`--with_replay` in thêm mức replay trên `G_inc`). Bootstrap CI của
+Precision / Recall / F1 trong output chỉ để tham khảo, theo [Kiểm định thống kê](#proto-stats) không đưa vào paper.
+
+**Cách tắt fan-out bị loại (2026-12-13), đã kiểm bằng cách chạy `replay_path` trên đồ thị nhỏ** (`q` có ba cạnh `sister`):
 - `--collect_fanout_max_hops 0`: giá trị 0 nghĩa là không giới hạn và là mặc định, trả về cả ba entity anh em; cờ này
   không ablate gì.
 - `--ablate_collect`: bỏ hẳn action Collect và đổi prompt sang `examples_no-collect`, đáp án chỉ còn đến từ

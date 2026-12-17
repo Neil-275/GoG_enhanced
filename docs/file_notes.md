@@ -23,6 +23,9 @@ Format: `path` — purpose. Gotcha, if any. (YYYY-MM-DD of the last check)
   ends before top-k). (2026-12-08)
 - `GoG/prompts_v4/examples_representative` — prompt of the main config: three actions, bracket notation, three worked
   examples; no rule about predicted entities. (2026-12-08)
+- `GoG/prompts_v4/examples_representative_no-fanout`, `..._no-fanout_multi` — the same prompt for `--no-collect_fanout`,
+  showing 1 entity per slot or several (`--n_representatives` > 1). Collect promises no siblings; examples collect at
+  once, then Propose again. Edit the main prompt and these together. (2026-12-16)
 
 ## Link predictor
 
@@ -57,6 +60,8 @@ Format: `path` — purpose. Gotcha, if any. (YYYY-MM-DD of the last check)
   replacement for each group. (2026-12-09)
 - `scripts/gnn_leak/leak_sensitivity.py` — agent metrics with and without the test questions whose gold edge was a GNN
   training query; writes `results/gnn_leak_sensitivity.json`. (2026-12-08)
+- `scripts/fanout_ablation/compare_fanout.py` — Collect fan-out ablation: metrics, McNemar, step counts and results by
+  gold-set size for the main run, A and B. Run timestamps are hardcoded. (2026-12-16)
 
 ## Docs and paper
 

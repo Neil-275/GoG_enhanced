@@ -27,8 +27,7 @@ experiments.md.
 1. **Link predictor hầu như không được gọi**, nên đóng góp chính gần như không thể hiện ở cấp pipeline. Trong bản thảo:
    kích hoạt khoảng 12% câu ở FB15K-237 (mục 5.3, 6.1); bỏ Generate chỉ làm Hits@Hard giảm 0.02 đến 0.04 (Bảng 4).
    Trả lời bằng: [đóng góp 1](#contrib-1); thí nghiệm
-   [Predict tắt, theo trigger, luôn chạy](experiments.md#exp-predict) và
-   [Predict trong Collect](experiments.md#exp-collect-predict).
+   [Predict tắt, theo trigger, luôn chạy](experiments.md#exp-predict).
 2. **LLM chọn sai quan hệ và hướng truy vấn.** Trong bản thảo: độ chính xác 0.56 trên Family, 0.81 trên FB15K-237
    (Bảng 5). Trả lời bằng: [đóng góp 2](#contrib-2); thí nghiệm
    [Đánh giá module Propose xác suất](experiments.md#exp-propose-module) và
@@ -61,15 +60,16 @@ quan hệ. Lý do: chỗ khuyết không quan sát được, nên cửa lọc ch
 observed, không phân biệt (cấu hình `--representative_only` gộp chung một pool, hiển thị một đại diện không nhãn). Đây
 là đóng góp chính: **agent pipeline xử lý incomplete KG**.
 
-**Bằng chứng.** [Predict tắt, theo trigger, luôn chạy](experiments.md#exp-predict);
-[Predict trong Collect](experiments.md#exp-collect-predict) (bật GNN trong replay làm Hits@Hard tăng có ý nghĩa trên cả
-ba dataset, McNemar); [So sánh chính với baseline](experiments.md#exp-main);
+**Bằng chứng.** [Predict tắt, theo trigger, luôn chạy](experiments.md#exp-predict) (áp cho cả Propose
+và Collect); [So sánh chính với baseline](experiments.md#exp-main);
 [Hiệu năng và chi phí](experiments.md#exp-efficiency);
 [Quét ngưỡng θ](experiments.md#exp-theta); sự thật về benchmark ở
 [experiments.md](experiments.md#benchmark-facts). Thành phần Collect fan-out:
 [Ablation fan-out của Collect](experiments.md#exp-fanout).
 
 **Được viết:**
+- Collect fan-out (replay có Predict, coi là một thành phần) thu được nhiều đáp án và hard answer hơn so với việc agent tự
+  gọi tên, kể cả khi Propose hiện tối đa 5 entity mỗi slot, đổi lại Precision thấp hơn (2026-12-16; family, fb15k_237).
 - Agent *được thiết kế để không giả định vị trí chỗ khuyết* (2026-11-18).
 - Collect fan-out là một thành phần thiết kế của agent, không phải ý tưởng mới (2026-12-14). Động lực: các agent khám
   phá từng bước thu thập đáp án bằng cách gọi tên, nên agent phải được cho xem từng đáp án; với câu nhiều đáp án, việc
@@ -97,6 +97,8 @@ ba dataset, McNemar); [So sánh chính với baseline](experiments.md#exp-main);
 - Hard answer "chỉ đến được qua cạnh bị xóa": sai trên BRINK (2026-11-27).
 - Chi phí GNN "không đáng kể": chỉ viết "nhỏ hơn LLM" (2026-12-03).
 - Thu thập theo relation path là đóng góp mới (2026-12-14).
+- Fan-out luôn tiết kiệm bước, hoặc công riêng của replay và của Predict trong replay (2026-12-16): hiện 5 entity mỗi slot
+  không tốn hơn bước, và ablation bỏ cả hai phần cùng lúc.
 - "Fan-out phục hồi cạnh bị xóa" (2026-12-14): replay trên `G_inc` không đi qua cạnh gold. Fan-out vẫn đưa được hard
   answer vào `R_t` qua quan hệ khác còn trong `G_inc` (quan hệ ngược chiều trên family, quan hệ song song trên fb15k),
   nên phần Hits@Hard tăng nhờ replay trên `G_inc` đến từ quan hệ dư thừa của BRINK
@@ -113,8 +115,8 @@ ba dataset, McNemar); [So sánh chính với baseline](experiments.md#exp-main);
   2026-12-13 ("đóng góp 3 chỉ còn fan-out theo đường quan hệ").
 - **Predict trong Collect thuộc đóng góp này (2026-12-13).** Câu hỏi: GNN trong replay của Collect
   (`--collect_predict`) là một đóng góp riêng, hay là hệ quả của nguyên tắc Predict luôn chạy. Chọn: hệ quả, nên ghi
-  vào claim của đóng góp này. Kết quả tắt `--collect_predict` là bằng chứng tách phần đóng góp (agent chọn, GNN phục
-  hồi), không phải bằng chứng cho một ý tưởng độc lập. Bị loại: giữ "Collect với Predict" làm đóng góp riêng (quyết định
+  vào claim của đóng góp này. Biến thể tắt `--collect_predict` không đưa vào paper (2026-12-16;
+  [lý do](experiments.md#exp-fanout)). Bị loại: giữ "Collect với Predict" làm đóng góp riêng (quyết định
   2026-11-18). Lý do: hệ thống được thiết kế để không giả định vị trí chỗ khuyết, nên một Collect chỉ replay trên
   `G_inc` vi phạm chính nguyên tắc đó; biến thể tắt `--collect_predict` là hệ thống bị cắt một phần, không phải phương
   án thiết kế thay thế. Reviewer sẽ đọc nó là hệ quả hiển nhiên.
@@ -268,9 +270,8 @@ Mục đích: chỉ số liệu.
 
 Ý chính (mỗi mục trỏ tới thí nghiệm trong [experiments.md](experiments.md)):
 - 4.1 So sánh chính ([link](experiments.md#exp-main)).
-- 4.2 Ablation: Predict tắt/trigger/luôn chạy ([link](experiments.md#exp-predict)); tách đóng góp của Collect theo ba
-  mức: không replay, replay trên `G_inc` ([fan-out](experiments.md#exp-fanout)), replay có Predict
-  ([Predict trong Collect](experiments.md#exp-collect-predict)); LLM so với prob
+- 4.2 Ablation: Predict tắt/trigger/luôn chạy ([link](experiments.md#exp-predict)); Collect fan-out:
+  run chính so với bỏ fan-out và với hiện 5 entity mỗi slot ([link](experiments.md#exp-fanout)); LLM so với prob
   ([link](experiments.md#exp-llm-vs-prob), ưu tiên thấp); prior ba tầng ([link](experiments.md#exp-prior)); θ
   ([link](experiments.md#exp-theta)).
 - 4.3 Đánh giá riêng module ([link](experiments.md#exp-propose-module)).
@@ -282,7 +283,7 @@ Mục đích: chỉ số liệu.
 
 Ý chính:
 - B1 Tóm tắt phát hiện, khẳng định chính.
-- B2 Vì sao luôn Predict tốt hơn trigger; mức tăng từ đâu (agent hay GNN trong Collect); phản biện "khớp với BRINK";
+- B2 Vì sao luôn Predict tốt hơn trigger; mức tăng từ đâu (Predict luôn chạy, Collect fan-out); phản biện "khớp với BRINK";
   so với GR-Agent/GoG; phân tích lỗi, ví dụ; ý nghĩa cho việc duy trì KG.
 - B3 Hạn chế, hướng phát triển: khuyết nhiều hop chưa kiểm chứng; gold family không đầy đủ; calibration fit trên val;
   một LLM chính; wd5m chỉ dùng tập con; độ phủ subgraph của local push trên wikidata5m
