@@ -7,7 +7,7 @@ import re
 import traceback
 import asyncio
 from GoG import cost
-from GoG.prob_propose import ProbabilisticPropose
+from GoG.prob_propose import THETA, ProbabilisticPropose
 from loguru import logger
 from GoG.kg_interface import KGInterface
 from GoG.utils import (
@@ -98,6 +98,7 @@ class KGEnv:
             max_slots=args.max_selected_relations, k_predict=args.predict_topk,
             prior_variant=getattr(args, "prior_variant", "finetune"),
             predict_mode=getattr(args, "predict_mode", "always"),
+            theta=getattr(args, "theta", THETA),
         )
         print(f"Dataset Name: {self.dataset_name}")
         logger.info(f"Initialized KGInterface with dataset: {self.dataset_name}")

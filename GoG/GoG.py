@@ -17,6 +17,7 @@ import argparse
 # from environment import FreeBaseEnv
 from GoG.GoG_env_tools import KGEnv
 from GoG import cost
+from GoG.prob_propose import THETA
 import pandas as pd
 # from FlagEmbedding import FlagReranker
 # from sentence_transformers import SentenceTransformer
@@ -73,6 +74,7 @@ def write_results(data, env: KGEnv, prediction, args, error: str = None):
                 "representative_only": getattr(args, "representative_only", False),
                 "local_ppr": getattr(args, "local_ppr", None),
                 "predict_mode": getattr(args, "predict_mode", "always"),
+                "theta": env.prob_propose.theta,
                 "cost": cost.snapshot(),
             }
             if env.llm_output:
@@ -421,6 +423,10 @@ if __name__ == "__main__":
                              "'always' on every slot; 'trigger' only where the entity has no G_inc edge of that "
                              "slot (Propose, and each --collect_predict replay hop); 'off' never (No-Predict, "
                              "not combinable with --collect_predict). Slot selection is the same in all three.")
+    parser.add_argument("--theta", type=float, default=THETA,
+                        help="--propose_mode prob only. Threshold on calibrated GNN probability: Propose keeps a "
+                             "predicted entity with P(e) >= theta (the top one always), and Collect under "
+                             "--collect_predict keeps a predicted arrival whose path score is >= theta.")
     parser.add_argument("--local_ppr", "--local-ppr", dest="local_ppr",
                         action=argparse.BooleanOptionalAction, default=None,
                         help="use the local-push PPR sampler for the GNN. Unset = the dataset's value in "
@@ -466,6 +472,10 @@ if __name__ == "__main__":
                 parser.error(f"--representative_only cannot be combined with --{conflict}")
     if args.predict_mode != "always" and args.propose_mode != "prob":
         parser.error(f"--predict_mode {args.predict_mode} requires --propose_mode prob")
+    if args.theta != THETA and args.propose_mode != "prob":
+        parser.error("--theta requires --propose_mode prob")
+    if not 0 <= args.theta <= 1:
+        parser.error("--theta must be between 0 and 1")
     if args.predict_mode == "off" and args.collect_predict:
         parser.error("--predict_mode off (No-Predict) cannot be combined with --collect_predict")
     if not args.collect_fanout and args.collect_predict:
